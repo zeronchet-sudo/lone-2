@@ -19,6 +19,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * CameraGLRenderer — 两步渲染架构
@@ -1135,13 +1136,15 @@ void main() {
     private val maxLutCacheSize = 10
     @Volatile private var previewWidth: Int = 1280
     @Volatile private var previewHeight: Int = 720
+    @Volatile private var currentZoomRatio: Float = 1.0f
 
     // ── 线程 ─────────────────────────────────────────────────────────────────
     private val glExecutor = Executors.newSingleThreadExecutor { r ->
         Thread(r, "CameraGLThread")
     }
     private val initialized = AtomicBoolean(false)
-    private val framePending = AtomicBoolean(false)
+    // 计数式待渲染帧标志：杜绝单布尔丢帧唤醒导致 BufferQueue 满后永久卡住
+    private val pendingFrames = AtomicInteger(0)
 
     // ── 初始化 ───────────────────────────────────────────────────────────────
 
@@ -1324,19 +1327,9 @@ void main() {
         inputSurfaceTexture = SurfaceTexture(cameraTexId)
         inputSurfaceTexture!!.setDefaultBufferSize(width, height)
         inputSurfaceTexture!!.setOnFrameAvailableListener {
-            // 丢帧合并：队列里最多保留 1 个待渲染帧；退出/切相机瞬间捕获拒绝异常并复位
-            if (framePending.compareAndSet(false, true)) {
-                try {
-                    glExecutor.execute {
-                        try {
-                            renderFrame()
-                        } finally {
-                            framePending.set(false)
-                        }
-                    }
-                } catch (_: java.util.concurrent.RejectedExecutionException) {
-                    framePending.set(false)
-                }
+            // 只有从 0 -> 1 时投递一次渲染任务；渲染期间到达的新帧在 finally 里续发一次，绝不丢失唤醒
+            if (pendingFrames.getAndIncrement() == 0) {
+                scheduleRenderFrame()
             }
         }
         inputSurface = Surface(inputSurfaceTexture)
@@ -1436,6 +1429,29 @@ void main() {
 
     // ── 渲染（两步架构）─────────────────────────────────────────────────────
 
+    private fun scheduleRenderFrame() {
+        if (!initialized.get() && pendingFrames.get() == 0) return
+        try {
+            glExecutor.execute {
+                try {
+                    renderFrame()
+                } catch (t: Throwable) {
+                    Log.w(TAG, "renderFrame error: ${t.message}")
+                } finally {
+                    val remaining = pendingFrames.getAndSet(0)
+                    if (remaining > 1 && initialized.get()) {
+                        // 渲染期间有新帧到达：原子地从 0 置 1 后补发一次，避免竞态丢帧或重复排队
+                        if (pendingFrames.getAndIncrement() == 0) {
+                            scheduleRenderFrame()
+                        }
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            pendingFrames.set(0)
+        }
+    }
+
     private fun renderFrame() {
         if (!initialized.get()) return
 
@@ -1507,8 +1523,13 @@ void main() {
         GLES30.glUniform1i(baseUInputTexture, 0)
         GLES30.glUniform2f(baseUTexelSize, 1.0f / previewWidth, 1.0f / previewHeight)
         GLES30.glUniform1f(baseUChromaticAberration, chromaticAberration)
-        GLES30.glUniform1f(baseUDenoiseChroma, denoiseChroma)
-        GLES30.glUniform1f(baseUDenoiseLuma, denoiseLuma)
+        // 变焦放大时适度收敛双边降噪并微提锐化，防止数码裁切后细节被抹糊（1.0× 时完全无变化）
+        val zoomDelta = (currentZoomRatio - 1.0f).coerceIn(0.0f, 3.0f)
+        val effDenoiseLuma = denoiseLuma * (1.0f - zoomDelta * 0.25f).coerceAtLeast(0.45f)
+        val effDenoiseChroma = denoiseChroma * (1.0f - zoomDelta * 0.12f).coerceAtLeast(0.65f)
+        val effSharpen = (sharpen + zoomDelta * 0.14f).coerceAtMost(0.65f)
+        GLES30.glUniform1f(baseUDenoiseChroma, effDenoiseChroma)
+        GLES30.glUniform1f(baseUDenoiseLuma, effDenoiseLuma)
         GLES30.glUniform1f(baseUDenoiseEdgeProtect, denoiseEdgeProtect)
         GLES30.glUniform1f(baseUDenoiseShadow, denoiseShadow)
         GLES30.glUniform1f(baseUBaseMode, baseMode)
@@ -1548,10 +1569,10 @@ void main() {
         GLES30.glUniform1f(uVignetteAmount,      vignetteAmount)
         GLES30.glUniform1f(uGrainAmount,         grainAmount)
         GLES30.glUniform1f(uGrainPatternStrength, grainPatternStrength)
-        GLES30.glUniform1f(uSharpen,             sharpen)
+        GLES30.glUniform1f(uSharpen,             effSharpen)
         GLES30.glUniform1f(uFlashIntensity,      flashIntensity)
-        GLES30.glUniform1f(uDenoiseChroma,       denoiseChroma)
-        GLES30.glUniform1f(uDenoiseLuma,         denoiseLuma)
+        GLES30.glUniform1f(uDenoiseChroma,       effDenoiseChroma)
+        GLES30.glUniform1f(uDenoiseLuma,         effDenoiseLuma)
         GLES30.glUniform1f(uDenoiseEdgeProtect,  denoiseEdgeProtect)
         GLES30.glUniform1f(uDenoiseShadow,       denoiseShadow)
         GLES30.glUniform1f(uTime,                time)
@@ -1840,13 +1861,19 @@ void main() {
 
     fun isDebugLutEnabled(): Boolean = lutEnabled > 0.5f
 
+    fun setZoomRatio(zoom: Float) {
+        currentZoomRatio = zoom.coerceIn(0.5f, 20.0f)
+    }
+
     fun getDebugLutStrength(): Float = lutStrength
 
     // ── 释放 ─────────────────────────────────────────────────────────────────
 
     fun release() {
+        pendingFrames.set(0)
         glExecutor.execute {
             initialized.set(false)
+            pendingFrames.set(0)
             inputSurface?.release()
             inputSurface = null
             inputSurfaceTexture?.release()

@@ -12,13 +12,12 @@ import android.opengl.GLES30
  *  4. Color Density 仅集中作用于中间调（4*L*(1-L)），保留高光纯净与暗部层次。
  *  5. 复用单 Pass 片元着色器，零新增全尺寸中间纹理、零 RAW。
  *
- * 已注册进 camera_registry.dart 的 6 款 Profile 相机（按 registry id 解析，
- * Dart 侧 loadCameraDefinition 会以 registry id 覆盖复用 JSON 内的旧 id）：
- *  - lone_gr_pos     : GR Positive（通透中高反差、纯净红、黄绿、深蓝天空）
- *  - lone_gr_neg     : GR Negative（柔和微褪色、朱红、蓝绿、柔和蓝、自然阴影）
- *  - lone_ccd_vivid  : CCD Vivid（2000s 消费级数码浓郁 RGB 分离与中间调密度）
- *  - lone_ccd_flash  : CCD Flash（直闪影调模拟——推荐搭配闪光灯实拍使用）
- *  - lone_vivid_film : Vivid Film（浓郁反转片，深邃天空蓝与鲜翠绿）
+ * 已注册进 camera_registry.dart 的 6 款 Profile 相机（各自有独立 JSON，按 cameraId 解析）：
+ *  - lone_gr_pos      : GR Positive（通透中高反差、纯净红、黄绿、深蓝天空）
+ *  - lone_gr_neg      : GR Negative（柔和微褪色、朱红、蓝绿、柔和蓝、自然阴影）
+ *  - lone_ccd_vivid   : CCD Vivid（2000s 消费级数码浓郁 RGB 分离与中间调密度）
+ *  - lone_ccd_flash   : CCD Flash（直闪影调模拟——推荐搭配闪光灯实拍使用）
+ *  - lone_vivid_film  : Vivid Film（浓郁反转片，深邃天空蓝与鲜翠绿）
  *  - lone_cinema_color: Cinema Color（冷青暗部、暖肤色高光、长柔肩部）
  */
 object LoneColorSystem2 {
@@ -52,20 +51,20 @@ object LoneColorSystem2 {
     val GR_POSITIVE = StyleProfile2(
         id = "lone_gr_pos",
         displayName = "GR Positive",
-        expEv = 0.02f,
-        gamma = 1.12f,
-        shoulder = 0.36f,
-        toeLift = 0.006f,
-        densityBoost = 0.24f,
-        chromaScale = 1.16f,
-        redHueShiftRad = -0.02f,
-        greenHueShiftRad = -0.09f,   // 鲜明黄绿倾向
-        blueHueShiftRad = 0.03f,
-        redChromaScale = 1.14f,
-        greenChromaScale = 1.16f,
-        blueChromaScale = 1.18f,
-        shadowTint = floatArrayOf(-0.002f, 0.000f, 0.004f),
-        highlightTint = floatArrayOf(1.010f, 1.002f, 0.992f),
+        expEv = -0.06f,
+        gamma = 1.24f,
+        shoulder = 0.32f,
+        toeLift = 0.002f,
+        densityBoost = 0.44f,
+        chromaScale = 1.34f,
+        redHueShiftRad = -0.04f,
+        greenHueShiftRad = -0.18f,   // 鲜明黄绿倾向
+        blueHueShiftRad = 0.04f,
+        redChromaScale = 1.22f,
+        greenChromaScale = 1.26f,
+        blueChromaScale = 1.28f,
+        shadowTint = floatArrayOf(-0.004f, 0.000f, 0.008f),
+        highlightTint = floatArrayOf(1.035f, 1.010f, 0.965f),
         sharpen = 0.24f,
         bloom = 0.00f,
         grain = 0.04f
@@ -75,20 +74,20 @@ object LoneColorSystem2 {
     val GR_NEGATIVE = StyleProfile2(
         id = "lone_gr_neg",
         displayName = "GR Negative",
-        expEv = 0.06f,
-        gamma = 0.94f,
-        shoulder = 0.56f,
+        expEv = 0.16f,
+        gamma = 0.92f,
+        shoulder = 0.42f,
         toeLift = 0.024f,
-        densityBoost = 0.08f,
-        chromaScale = 0.92f,
-        redHueShiftRad = 0.06f,      // 微偏朱红
-        greenHueShiftRad = 0.14f,    // 蓝绿倾向
+        densityBoost = 0.02f,
+        chromaScale = 0.74f,
+        redHueShiftRad = 0.08f,      // 微偏朱红
+        greenHueShiftRad = 0.24f,    // 蓝绿倾向
         blueHueShiftRad = -0.04f,
-        redChromaScale = 1.04f,
-        greenChromaScale = 0.96f,
-        blueChromaScale = 0.86f,
-        shadowTint = floatArrayOf(0.002f, 0.005f, 0.008f),
-        highlightTint = floatArrayOf(1.018f, 1.006f, 0.980f),
+        redChromaScale = 0.96f,
+        greenChromaScale = 0.90f,
+        blueChromaScale = 0.88f,
+        shadowTint = floatArrayOf(0.000f, 0.014f, 0.022f),
+        highlightTint = floatArrayOf(0.965f, 1.020f, 1.035f),
         sharpen = 0.08f,
         bloom = 0.04f,
         grain = 0.08f
@@ -98,22 +97,22 @@ object LoneColorSystem2 {
     val CCD_VIVID = StyleProfile2(
         id = "lone_ccd_vivid",
         displayName = "CCD Vivid",
-        expEv = 0.04f,
-        gamma = 1.10f,
-        shoulder = 0.30f,
-        toeLift = 0.004f,
-        densityBoost = 0.22f,
-        chromaScale = 1.14f,
-        redHueShiftRad = 0.02f,
-        greenHueShiftRad = -0.05f,
-        blueHueShiftRad = 0.05f,
-        redChromaScale = 1.10f,
-        greenChromaScale = 1.10f,
-        blueChromaScale = 1.16f,
-        shadowTint = floatArrayOf(-0.003f, 0.001f, 0.006f),
-        highlightTint = floatArrayOf(1.012f, 1.002f, 0.988f),
+        expEv = 0.08f,
+        gamma = 1.14f,
+        shoulder = 0.26f,
+        toeLift = 0.002f,
+        densityBoost = 0.36f,
+        chromaScale = 1.40f,
+        redHueShiftRad = -0.06f,
+        greenHueShiftRad = -0.10f,
+        blueHueShiftRad = 0.06f,
+        redChromaScale = 1.24f,
+        greenChromaScale = 1.20f,
+        blueChromaScale = 1.22f,
+        shadowTint = floatArrayOf(-0.002f, 0.004f, 0.010f),
+        highlightTint = floatArrayOf(1.055f, 1.010f, 0.925f),
         sharpen = 0.30f,
-        bloom = 0.16f,
+        bloom = 0.10f,
         grain = 0.06f
     )
 
@@ -121,22 +120,22 @@ object LoneColorSystem2 {
     val CCD_FLASH = StyleProfile2(
         id = "lone_ccd_flash",
         displayName = "CCD Flash",
-        expEv = 0.10f,
-        gamma = 1.18f,
-        shoulder = 0.30f,
-        toeLift = 0.004f,
+        expEv = 0.22f,
+        gamma = 1.32f,
+        shoulder = 0.22f,
+        toeLift = 0.002f,
         densityBoost = 0.14f,
-        chromaScale = 1.06f,
+        chromaScale = 0.94f,
         redHueShiftRad = 0.00f,
         greenHueShiftRad = 0.00f,
-        blueHueShiftRad = 0.04f,
-        redChromaScale = 1.04f,
-        greenChromaScale = 1.02f,
-        blueChromaScale = 1.10f,
-        shadowTint = floatArrayOf(-0.004f, -0.002f, 0.002f),
-        highlightTint = floatArrayOf(1.022f, 1.008f, 0.990f),
-        sharpen = 0.26f,
-        bloom = 0.26f,
+        blueHueShiftRad = 0.06f,
+        redChromaScale = 1.00f,
+        greenChromaScale = 0.98f,
+        blueChromaScale = 1.16f,
+        shadowTint = floatArrayOf(-0.008f, -0.004f, 0.008f),
+        highlightTint = floatArrayOf(0.965f, 1.010f, 1.075f),
+        sharpen = 0.28f,
+        bloom = 0.16f,
         grain = 0.10f
     )
 
@@ -144,20 +143,20 @@ object LoneColorSystem2 {
     val VIVID_FILM = StyleProfile2(
         id = "lone_vivid_film",
         displayName = "Vivid Film",
-        expEv = -0.02f,
-        gamma = 1.14f,
-        shoulder = 0.34f,
-        toeLift = 0.006f,
-        densityBoost = 0.26f,
-        chromaScale = 1.16f,
-        redHueShiftRad = -0.03f,
-        greenHueShiftRad = 0.05f,    // 翠绿倾向，与 GR Positive 黄绿拉开
-        blueHueShiftRad = 0.06f,     // 深邃天空蓝
+        expEv = -0.04f,
+        gamma = 1.18f,
+        shoulder = 0.30f,
+        toeLift = 0.003f,
+        densityBoost = 0.42f,
+        chromaScale = 1.38f,
+        redHueShiftRad = -0.06f,
+        greenHueShiftRad = 0.18f,    // 翠绿倾向，与 GR Positive 黄绿拉开
+        blueHueShiftRad = 0.10f,     // 深邃天空蓝
         redChromaScale = 1.08f,
-        greenChromaScale = 1.18f,
-        blueChromaScale = 1.22f,
-        shadowTint = floatArrayOf(-0.003f, 0.001f, 0.008f),
-        highlightTint = floatArrayOf(1.004f, 1.002f, 0.996f),
+        greenChromaScale = 1.32f,
+        blueChromaScale = 1.36f,
+        shadowTint = floatArrayOf(-0.006f, 0.006f, 0.020f),
+        highlightTint = floatArrayOf(0.955f, 1.015f, 1.060f),
         sharpen = 0.14f,
         bloom = 0.00f,
         grain = 0.06f
@@ -167,20 +166,20 @@ object LoneColorSystem2 {
     val CINEMA_COLOR = StyleProfile2(
         id = "lone_cinema_color",
         displayName = "Cinema Color",
-        expEv = 0.04f,
-        gamma = 1.04f,
-        shoulder = 0.54f,
-        toeLift = 0.018f,
-        densityBoost = 0.16f,
-        chromaScale = 1.02f,
-        redHueShiftRad = 0.04f,      // 暗暖朱红
-        greenHueShiftRad = 0.10f,    // 映画冷绿
-        blueHueShiftRad = -0.06f,    // 柔和青蓝
-        redChromaScale = 1.06f,
-        greenChromaScale = 0.94f,
-        blueChromaScale = 1.04f,
-        shadowTint = floatArrayOf(-0.004f, 0.006f, 0.012f),
-        highlightTint = floatArrayOf(1.024f, 1.008f, 0.972f),
+        expEv = 0.02f,
+        gamma = 1.16f,
+        shoulder = 0.40f,
+        toeLift = 0.010f,
+        densityBoost = 0.26f,
+        chromaScale = 1.14f,
+        redHueShiftRad = 0.12f,      // 暗暖朱红
+        greenHueShiftRad = 0.22f,    // 映画冷绿
+        blueHueShiftRad = -0.08f,    // 清透青蓝
+        redChromaScale = 1.16f,
+        greenChromaScale = 0.96f,
+        blueChromaScale = 1.22f,
+        shadowTint = floatArrayOf(-0.010f, 0.018f, 0.032f),
+        highlightTint = floatArrayOf(1.090f, 1.010f, 0.880f),
         sharpen = 0.06f,
         bloom = 0.12f,
         grain = 0.12f

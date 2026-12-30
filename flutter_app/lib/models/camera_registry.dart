@@ -2,8 +2,6 @@
 // Central registry for all available lone cameras (29 cameras across Film, CCD, Instant, Nikon Cloud).
 // Each camera is loaded from its JSON asset file.
 
-import 'dart:convert';
-
 import 'package:flutter/services.dart';
 import 'camera_definition.dart';
 
@@ -88,7 +86,6 @@ const List<String> kWidgetLaunchCameraOrder = [
 ];
 
 /// lone 全量 29 台相机（4 大核心品类：胶片 10 / CCD 6 / 拍立得 4 / 尼康云创 9，全部免费）
-/// 注意：部分相机条目（如 lone_gr_pos）复用既有 JSON 资产，但其真实身份以本 registry 的 id 为准。
 const List<CameraEntry> kAllCameras = [
   // ── 胶片（Film 10）与尼康云创（Nikon 9）系列 ────────────────────────────────
   CameraEntry(
@@ -266,7 +263,7 @@ const List<CameraEntry> kAllCameras = [
   CameraEntry(
     id: 'lone_gr_pos',
     name: 'GR Positive',
-    assetPath: 'assets/cameras/lone_portra.json',
+    assetPath: 'assets/cameras/lone_gr_pos.json',
     category: 'film',
     premium: false,
     sortOrder: 82,
@@ -277,7 +274,7 @@ const List<CameraEntry> kAllCameras = [
   CameraEntry(
     id: 'lone_gr_neg',
     name: 'GR Negative',
-    assetPath: 'assets/cameras/lone_portra.json',
+    assetPath: 'assets/cameras/lone_gr_neg.json',
     category: 'film',
     premium: false,
     sortOrder: 84,
@@ -288,7 +285,7 @@ const List<CameraEntry> kAllCameras = [
   CameraEntry(
     id: 'lone_vivid_film',
     name: 'Vivid Film',
-    assetPath: 'assets/cameras/u300.json',
+    assetPath: 'assets/cameras/lone_vivid_film.json',
     category: 'film',
     premium: false,
     sortOrder: 86,
@@ -299,7 +296,7 @@ const List<CameraEntry> kAllCameras = [
   CameraEntry(
     id: 'lone_cinema_color',
     name: 'Cinema Color',
-    assetPath: 'assets/cameras/lone_portra.json',
+    assetPath: 'assets/cameras/lone_cinema_color.json',
     category: 'film',
     premium: false,
     sortOrder: 88,
@@ -361,7 +358,7 @@ const List<CameraEntry> kAllCameras = [
   CameraEntry(
     id: 'lone_ccd_vivid',
     name: 'CCD Vivid',
-    assetPath: 'assets/cameras/lone_ccd_pro.json',
+    assetPath: 'assets/cameras/lone_ccd_vivid.json',
     category: 'ccd',
     premium: false,
     sortOrder: 160,
@@ -372,7 +369,7 @@ const List<CameraEntry> kAllCameras = [
   CameraEntry(
     id: 'lone_ccd_flash',
     name: 'CCD Flash',
-    assetPath: 'assets/cameras/lone_ccd_04.json',
+    assetPath: 'assets/cameras/lone_ccd_flash.json',
     category: 'ccd',
     premium: false,
     sortOrder: 165,
@@ -459,14 +456,7 @@ Future<CameraDefinition> loadCameraDefinition(String cameraId) async {
     throw ArgumentError('Unknown camera id: $cameraId');
   }
   final jsonStr = await rootBundle.loadString(entry.assetPath);
-  final json = jsonDecode(jsonStr) as Map<String, dynamic>;
-  // 别名相机（如 lone_gr_pos / lone_vivid_film 复用既有相机 JSON）的真实身份是
-  // registry 的 cameraId：若沿用 JSON 内的 id，原生层按 cameraId 解析的
-  // Color System 2.0 / 管线 profile 会匹配失败，且切回底图相机时会被误判为已加载。
-  if (json['id'] != cameraId) {
-    json['id'] = cameraId;
-  }
-  final def = CameraDefinition.fromJson(json);
+  final def = CameraDefinition.fromJsonString(jsonStr);
   _cameraCache[cameraId] = def;
   return def;
 }

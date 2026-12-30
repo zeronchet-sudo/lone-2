@@ -1660,6 +1660,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
         val minZ = zState?.minZoomRatio ?: 1.0f
         val maxZ = zState?.maxZoomRatio ?: 8.0f
         val clamped = requested.coerceIn(minZ, maxZ)
+        glRenderer?.setZoomRatio(clamped)
         try {
             val future = cam.cameraControl.setZoomRatio(clamped)
             future.addListener({
@@ -1913,7 +1914,9 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                 } else null
             } else null
             val nrMode = when {
-                availableNrModes == null -> CaptureRequest.NOISE_REDUCTION_MODE_FAST
+                availableNrModes == null -> CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY
+                availableNrModes.contains(android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_HIGH_QUALITY) ->
+                    CaptureRequest.NOISE_REDUCTION_MODE_HIGH_QUALITY
                 availableNrModes.contains(android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_FAST) ->
                     CaptureRequest.NOISE_REDUCTION_MODE_FAST
                 availableNrModes.contains(android.hardware.camera2.CameraMetadata.NOISE_REDUCTION_MODE_MINIMAL) ->

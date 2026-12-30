@@ -51,6 +51,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   bool _importing = false;
   bool _resuming = false;
   bool _deckOpen = false;
+  double _filterDragOffset = 0.0;
   String _paperStyle = 'white';
   double _zoom = 1.0;
   double _ev = 0.0;
@@ -1330,7 +1331,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => setState(() => _deckOpen = false),
+                onTap: () => setState(() { _deckOpen = false; _filterDragOffset = 0.0; }),
                 child: const ColoredBox(color: Color(0x5C000000)),
               ),
             ),
@@ -1339,7 +1340,9 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
               left: 0,
               right: 0,
               bottom: 0,
-              child: ConstrainedBox(
+              child: Transform.translate(
+                offset: Offset(0, _filterDragOffset),
+                child: ConstrainedBox(
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height * 0.62,
                 ),
@@ -1367,44 +1370,76 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Center(
-                        child: Container(
-                          width: 36,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          decoration: BoxDecoration(
-                            color: const Color(0x40FFFFFF),
-                            borderRadius: BorderRadius.circular(999),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            '滤镜',
-                            style: TextStyle(
-                              color: Color(0xFFF5F5F7),
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => setState(() => _deckOpen = false),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                              child: Text(
-                                '完成',
-                                style: TextStyle(
-                                  color: Color(0xFFFFD966),
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onVerticalDragUpdate: (d) {
+                          if (d.delta.dy > 0 || _filterDragOffset > 0) {
+                            setState(() {
+                              _filterDragOffset =
+                                  (_filterDragOffset + d.delta.dy).clamp(0.0, 420.0);
+                            });
+                          }
+                        },
+                        onVerticalDragEnd: (d) {
+                          final v = d.primaryVelocity ?? 0.0;
+                          if (_filterDragOffset > 70.0 || v > 420.0) {
+                            setState(() {
+                              _deckOpen = false;
+                              _filterDragOffset = 0.0;
+                            });
+                          } else {
+                            setState(() => _filterDragOffset = 0.0);
+                          }
+                        },
+                        onVerticalDragCancel: () =>
+                            setState(() => _filterDragOffset = 0.0),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Center(
+                              child: Container(
+                                width: 36,
+                                height: 4,
+                                margin: const EdgeInsets.only(top: 2, bottom: 10),
+                                decoration: BoxDecoration(
+                                  color: const Color(0x59FFFFFF),
+                                  borderRadius: BorderRadius.circular(999),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text(
+                                  '滤镜',
+                                  style: TextStyle(
+                                    color: Color(0xFFF5F5F7),
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => setState(() {
+                                    _deckOpen = false;
+                                    _filterDragOffset = 0.0;
+                                  }),
+                                  child: const Padding(
+                                    padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                    child: Text(
+                                      '完成',
+                                      style: TextStyle(
+                                        color: Color(0xFFFFD966),
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 12),
                       Container(
@@ -1474,6 +1509,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     ],
                   ),
                 ),
+              ),
               ),
             ),
           if (_developingPhotoPath != null)
@@ -1787,16 +1823,23 @@ class _LoneCameraCard extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             Container(
-              width: 16,
-              height: 16,
+              width: 18,
+              height: 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: const Color(0xFF888888),
+                color: isActive ? const Color(0xFFFFD966) : Colors.transparent,
                 border: Border.all(
-                  color: const Color(0x38FFFFFF),
-                  width: 1.0,
+                  color: isActive ? const Color(0xFFFFD966) : const Color(0x45FFFFFF),
+                  width: 1.2,
                 ),
               ),
+              child: isActive
+                  ? const Icon(
+                      Icons.check_rounded,
+                      size: 12,
+                      color: Color(0xFF141414),
+                    )
+                  : null,
             ),
           ],
         ),
