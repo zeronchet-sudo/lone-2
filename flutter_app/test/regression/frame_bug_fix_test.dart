@@ -6,6 +6,8 @@
 // 2026-03-18 更新：ccd_r / cpm35 / d_classic / fqs / fxn_r / u300
 // 已按产品需求添加拍立得相框（默认关闭，仅支持 1:1 和 3:4），
 // 移入 extendedFrameCameras 分组，不再视为 bug。
+// 2026-12 更新：inst_c / inst_sqc 按产品需求取消相框叠加（清空 frames 与 frameId），
+// 统一归入无相框相机校验。
 
 import 'dart:convert';
 import 'dart:io';
@@ -14,8 +16,9 @@ import 'package:retro_cam/models/camera_definition.dart';
 
 void main() {
   group('Regression: 相框 Bug 修复', () {
-    // 拍立得相机列表（应该有相框，默认开启）
-    final instantCameras = {'inst_c', 'inst_sqc'};
+    // 拍立得相机列表：inst_c / inst_sqc 已按产品需求取消相框叠加
+    // （modules.frames 清空、defaultSelection.frameId=null），不再属于有框相机。
+    final instantNoFrameCameras = {'inst_c', 'inst_sqc'};
 
     // 扩展相框相机列表（有相框，但默认关闭，frameId 为 null）
     final extendedFrameCameras = {
@@ -24,7 +27,7 @@ void main() {
 
     // 无相框相机列表（不应该有相框）
     final noFrameCameras = {
-      'bw_classic', 'grd_r', 'fisheye',
+      'bw_classic', 'grd_r', 'fisheye', 'inst_c', 'inst_sqc',
     };
 
     late Map<String, CameraDefinition> cameras;
@@ -57,24 +60,22 @@ void main() {
       }
     });
 
-    test('拍立得相机应有相框定义且 defaultSelection.frameId 非空', () {
-      for (final camId in instantCameras) {
+    test('INST C / INST SQC 拍立得相机已取消相框叠加（frames 为空且 frameId 为 null）', () {
+      for (final camId in instantNoFrameCameras) {
         final camera = cameras[camId];
         if (camera == null) continue;
 
         final frames = camera.modules.frames;
         expect(
-          frames.isNotEmpty,
+          frames.isEmpty,
           isTrue,
-          reason: '$camId: 拍立得相机应有相框定义',
+          reason: '$camId: 拍立得相机不应再有相框定义，但 frames.length=${frames.length}',
         );
 
-        // 拍立得相机的 defaultSelection.frameId 应为 instant_default
-        final defaultFrameId = camera.defaultSelection.frameId;
         expect(
-          defaultFrameId,
-          isNotNull,
-          reason: '$camId: 拍立得相机的 defaultSelection.frameId 不应为 null',
+          camera.defaultSelection.frameId,
+          isNull,
+          reason: '$camId: 拍立得相机的 defaultSelection.frameId 应为 null',
         );
       }
     });
@@ -126,7 +127,7 @@ void main() {
 
     test('所有相框应只支持 ratio_1_1 和 ratio_3_4', () {
       final allowedRatios = {'ratio_1_1', 'ratio_3_4'};
-      final allFrameCameras = {...instantCameras, ...extendedFrameCameras};
+      final allFrameCameras = {...extendedFrameCameras};
 
       for (final camId in allFrameCameras) {
         final camera = cameras[camId];

@@ -451,20 +451,22 @@ void main() {
   });
 
   group('相机切换时相框状态', () {
-    test('从 INST C 切到 D Classic 时，应恢复为该相机默认关闭的相框状态', () async {
+    test('从 D Classic（手动开启相框）切到 INST C 时，应清空相框状态', () async {
       final c = makeContainer();
       addTearDown(c.dispose);
       final n = c.read(cameraAppProvider.notifier);
 
-      await n.switchToCamera('inst_c');
-      expect(c.read(cameraAppProvider).activeFrameId, isNotNull);
-
       await n.switchToCamera('d_classic');
-      expect(c.read(cameraAppProvider).activeCameraId, 'd_classic');
+      // D Classic 默认关闭相框，手动选择一款相框
+      n.selectFrame('instant_default');
+      expect(c.read(cameraAppProvider).activeFrameId, 'instant_default');
+
+      await n.switchToCamera('inst_c');
+      expect(c.read(cameraAppProvider).activeCameraId, 'inst_c');
       expect(
         c.read(cameraAppProvider).activeFrameId,
         isNull,
-        reason: 'D Classic 默认 frameId 为 null，不应沿用 INST C 的 instant_default',
+        reason: 'INST C 已取消相框叠加且无 frames 定义，不应沿用 D Classic 的相框',
       );
     });
   });
@@ -485,6 +487,12 @@ void main() {
                 'rendererReady': true,
               };
             case 'updateRenderParams':
+              final args = (call.arguments as Map?) ?? const {};
+              return {
+                'appliedVersion': (args['version'] as int?) ?? 0,
+                'rendererReady': true,
+              };
+            case 'syncCameraState':
               final args = (call.arguments as Map?) ?? const {};
               return {
                 'appliedVersion': (args['version'] as int?) ?? 0,

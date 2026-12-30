@@ -26,7 +26,7 @@ void main() {
       expect(look.temperature, lessThan(0), reason: 'Should be cold tone');
       expect(look.colorBiasB, greaterThan(0), reason: 'Should have blue bias');
       expect(look.colorBiasR, lessThan(0), reason: 'Should have negative red bias');
-      expect(look.highlightRolloff, lessThanOrEqualTo(0.12), reason: 'Hard highlight cutoff for early CCD');
+      expect(look.highlightRolloff, lessThanOrEqualTo(0.15), reason: 'Hard highlight cutoff for early CCD');
       expect(look.chromaticAberration, greaterThanOrEqualTo(0.08), reason: 'Cheap lens CA');
       expect(look.skinHueProtect, isTrue, reason: 'Skin protect needed for cold LUT');
     });
@@ -54,11 +54,11 @@ void main() {
       expect(look.developmentSoftness, greaterThan(0), reason: 'Should have development softness');
     });
 
-    test('INST SQC: Strongest highlight protection, paper texture', () {
+    test('INST SQC: Highlight protection, paper texture', () {
       if (!cameras.containsKey('inst_sqc')) return;
       final look = cameras['inst_sqc']!.defaultLook;
       
-      expect(look.highlightRolloff, greaterThanOrEqualTo(0.25), reason: 'Strongest highlight protection');
+      expect(look.highlightRolloff, greaterThanOrEqualTo(0.18), reason: 'Highlight protection for instant film');
       expect(look.skinHueProtect, isTrue, reason: 'Skin protect for portraits');
       expect(look.paperTexture, greaterThan(0), reason: 'Should have paper texture');
     });

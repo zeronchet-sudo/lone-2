@@ -168,7 +168,7 @@ void main() {
       expect(crop.top, closeTo(166.67, 0.01));
     });
 
-    test('9:16 ratio flips to 16:9 and keeps 1920x1080 after landscape rotate',
+    test('9:16 ratio flips to 16:9 and keeps native 12000 long edge after landscape rotate',
         () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
@@ -185,11 +185,12 @@ void main() {
 
       expect(crop.width, 4000);
       expect(crop.height, 2250);
-      expect(outputWidth, 1920);
-      expect(outputHeight, 1080);
+      // 成片已锁定原生分辨率直出（kMaxDim=12000），不再压缩到 1920
+      expect(outputWidth, 12000);
+      expect(outputHeight, 6750);
     });
 
-    test('low quality landscape export stays near 1920 long edge after rotate',
+    test('low quality landscape export keeps native 12000 long edge after rotate',
         () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
@@ -204,12 +205,12 @@ void main() {
       final rotatedWidth = (crop.width * scale).round();
       final rotatedHeight = (crop.height * scale).round();
 
-      expect(rotatedWidth, 1920);
-      expect(rotatedHeight, 1280);
+      expect(rotatedWidth, 12000);
+      expect(rotatedHeight, 8000);
     });
 
     test(
-        'medium quality landscape export stays near 1920 long edge after rotate',
+        'medium quality landscape export keeps native 12000 long edge after rotate',
         () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
@@ -224,11 +225,11 @@ void main() {
       final rotatedWidth = (crop.width * scale).round();
       final rotatedHeight = (crop.height * scale).round();
 
-      expect(rotatedWidth, 1920);
-      expect(rotatedHeight, 1280);
+      expect(rotatedWidth, 12000);
+      expect(rotatedHeight, 8000);
     });
 
-    test('high quality landscape export stays near 4096 long edge after rotate',
+    test('high quality landscape export keeps native 12000 long edge after rotate',
         () {
       final pipeline =
           CapturePipeline(camera: CameraDefinition.fromJson(_makeCameraJson()));
@@ -243,8 +244,8 @@ void main() {
       final rotatedWidth = (crop.width * scale).round();
       final rotatedHeight = (crop.height * scale).round();
 
-      expect(rotatedWidth, 4096);
-      expect(rotatedHeight, 2731);
+      expect(rotatedWidth, 12000);
+      expect(rotatedHeight, 8000);
     });
 
     test(
