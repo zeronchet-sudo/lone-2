@@ -13,9 +13,11 @@ class LoneWatermarkRenderer {
 
   static const Set<String> _filmIds = {
     'lone_portra', 'lone_gold', 'bw_classic', 'cpm35', 'u300', 'fisheye',
+    'lone_gr_pos', 'lone_gr_neg', 'lone_vivid_film', 'lone_cinema_color',
   };
   static const Set<String> _ccdIds = {
     'lone_ccd_04', 'lone_ccd_pro', 'd_classic', 'grd_r',
+    'lone_ccd_vivid', 'lone_ccd_flash',
   };
   static const Set<String> _instantIds = {
     'lone_inst_sq', 'lone_inst_mini', 'inst_c', 'inst_sqc',
@@ -23,6 +25,36 @@ class LoneWatermarkRenderer {
 
   static bool isLoneCamera(String cameraId) =>
       _filmIds.contains(cameraId) || _ccdIds.contains(cameraId) || _instantIds.contains(cameraId);
+
+  /// 胶片片边型号文字（预览与成片导出共用，保证 100% 一致）
+  static String filmStockLabel(String cameraId) => switch (cameraId) {
+        'lone_portra'       => 'PORTRA 400',
+        'lone_gold'         => 'GOLD 200',
+        'cpm35'             => 'SUPERIA 400',
+        'u300'              => 'EKTAR 100',
+        'bw_classic'        => 'TRI-X 400',
+        'lone_gr_pos'       => 'GR POSITIVE',
+        'lone_gr_neg'       => 'GR NEGATIVE',
+        'lone_vivid_film'   => 'VIVID FILM',
+        'lone_cinema_color' => 'CINEMA COLOR',
+        _                   => cameraId.toUpperCase().replaceAll('LONE_', '').replaceAll('_', ' '),
+      };
+
+  /// CCD 是否使用冷蓝数码日期（预览与成片导出共用同一套判定）
+  static bool isCoolCcd(String cameraId) =>
+      cameraId == 'lone_ccd_04' || cameraId == 'grd_r' || cameraId == 'lone_ccd_flash';
+
+  static Color ccdWatermarkColor(String cameraId) =>
+      isCoolCcd(cameraId) ? const Color(0xFF9EE7FF) : const Color(0xFFFFD966);
+
+  static String ccdDateText(String cameraId, DateTime now) {
+    final yyyy = now.year.toString();
+    final mm = now.month.toString().padLeft(2, '0');
+    final dd = now.day.toString().padLeft(2, '0');
+    final hh = now.hour.toString().padLeft(2, '0');
+    final mi = now.minute.toString().padLeft(2, '0');
+    return isCoolCcd(cameraId) ? '$yyyy/$mm/$dd $hh:$mi' : '$yyyy.$mm.$dd';
+  }
 
   static Color instantBgColor(String style) => switch (style) {
         'cream' => const Color(0xFFEFE6D5),
@@ -91,14 +123,7 @@ class LoneWatermarkRenderer {
       canvas.restore();
 
       if (showDateText) {
-        final stock = switch (cameraId) {
-          'lone_portra' => 'PORTRA 400',
-          'lone_gold'   => 'GOLD 200',
-          'cpm35'       => 'SUPERIA 400',
-          'u300'        => 'EKTAR 100',
-          'bw_classic'  => 'TRI-X 400',
-          _             => cameraId.toUpperCase().replaceAll('_', ' '),
-        };
+        final stock = filmStockLabel(cameraId);
         final ratio = w / h;
         final fmt = (ratio > 0.9 && ratio < 1.12) ? '120' : '135';
         final yy = (now.year % 100).toString().padLeft(2, '0');
@@ -137,15 +162,8 @@ class LoneWatermarkRenderer {
       canvas.drawImage(src, Offset.zero, Paint());
 
       if (showDateText) {
-        final yyyy = now.year.toString();
-        final mm = now.month.toString().padLeft(2, '0');
-        final dd = now.day.toString().padLeft(2, '0');
-        final hh = now.hour.toString().padLeft(2, '0');
-        final mi = now.minute.toString().padLeft(2, '0');
-
-        final isCool = cameraId == 'lone_ccd_04' || cameraId == 'grd_r';
-        final dateStr = isCool ? '$yyyy/$mm/$dd $hh:$mi' : '$yyyy.$mm.$dd';
-        final textColor = isCool ? const Color(0xFF9EE7FF) : const Color(0xFFFFD966);
+        final dateStr = ccdDateText(cameraId, now);
+        final textColor = ccdWatermarkColor(cameraId);
         final double fs = (w * 0.032).clamp(14.0, 110.0);
 
         final tp = TextPainter(

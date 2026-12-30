@@ -2174,13 +2174,9 @@ class _LoneFramedViewfinder extends StatelessWidget {
             child: RotatedBox(
               quarterTurns: deviceQuarter == 3 ? 1 : (deviceQuarter == 1 ? 3 : 0),
               child: Text(
-                (cameraId == 'lone_ccd_04' || cameraId == 'grd_r')
-                    ? '$yyyy/$mm/$dd $hh:$mi'
-                    : '$yyyy.$mm.$dd',
+                LoneWatermarkRenderer.ccdDateText(cameraId, now),
                 style: TextStyle(
-                  color: (cameraId == 'lone_ccd_04' || cameraId == 'grd_r')
-                      ? const Color(0xFF9EE7FF)
-                      : const Color(0xFFFFD966),
+                  color: LoneWatermarkRenderer.ccdWatermarkColor(cameraId),
                   fontSize: 12,
                   fontFamily: 'monospace',
                   fontWeight: FontWeight.w600,
@@ -2228,14 +2224,7 @@ class _LoneFramedViewfinder extends StatelessWidget {
     );
 
     if (category == 'film') {
-      final stock = switch (cameraId) {
-        'lone_portra' => 'PORTRA 400',
-        'lone_gold'   => 'GOLD 200',
-        'cpm35'       => 'SUPERIA 400',
-        'u300'        => 'EKTAR 100',
-        'bw_classic'  => 'TRI-X 400',
-        _             => cameraId.toUpperCase().replaceAll('_', ' '),
-      };
+      final stock = LoneWatermarkRenderer.filmStockLabel(cameraId);
       final fmt = (aspectRatio > 0.9 && aspectRatio < 1.12) ? '120' : '135';
       final isLand = deviceQuarter == 1 || deviceQuarter == 3;
       final qTurns = deviceQuarter == 3 ? 1 : 3;
