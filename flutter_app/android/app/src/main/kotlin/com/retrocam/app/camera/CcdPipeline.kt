@@ -38,81 +38,81 @@ object CcdPipeline {
     val IXUS_2004 = CcdProfile(
         id = "ixus_2004",
         displayName = "IXUS 2004",
-        expEv = 0.14f,
-        contrast = 1.08f,
-        saturation = 1.02f,
-        clipKnee = 0.80f,
-        bloom = 0.12f,
-        purpleFringe = 0.14f,
-        sharpen = 0.34f,
-        noise = 0.022f,
+        expEv = 0.081f,
+        contrast = 1.080f,
+        saturation = 1.109f,
+        clipKnee = 0.844f,
+        bloom = 0.10f,
+        purpleFringe = 0.10f,
+        sharpen = 0.30f,
+        noise = 0.018f,
         matrixRowMajor = floatArrayOf(
-            0.91f, -0.02f,  0.02f,
-           -0.02f,  1.04f,  0.03f,
-            0.02f,  0.06f,  1.16f
+            0.991f, -0.020f, 0.005f,
+            -0.020f, 1.047f, 0.015f,
+            0.005f, 0.045f, 1.086f
         ),
-        shadowBias = floatArrayOf(-0.004f, 0.008f, 0.022f),
-        highlightTint = floatArrayOf(0.925f, 1.000f, 1.095f)
+        shadowBias = floatArrayOf(-0.003f, 0.004f, 0.010f),
+        highlightTint = floatArrayOf(0.966f, 1.000f, 1.047f)
     )
 
     val CYBERSHOT_2005 = CcdProfile(
         id = "cybershot_2005",
         displayName = "Cyber-shot 2005",
-        expEv = 0.06f,
-        contrast = 1.18f,
-        saturation = 1.36f,
-        clipKnee = 0.82f,
-        bloom = 0.14f,
-        purpleFringe = 0.10f,
-        sharpen = 0.32f,
-        noise = 0.016f,
+        expEv = 0.075f,
+        contrast = 1.121f,
+        saturation = 1.242f,
+        clipKnee = 0.850f,
+        bloom = 0.12f,
+        purpleFringe = 0.08f,
+        sharpen = 0.28f,
+        noise = 0.014f,
         matrixRowMajor = floatArrayOf(
-            1.16f, -0.02f, -0.02f,
-           -0.01f,  1.04f, -0.01f,
-           -0.02f,  0.00f,  0.91f
+            1.093f, -0.020f, -0.013f,
+            -0.010f, 1.047f, -0.003f,
+            -0.013f, 0.015f, 0.999f
         ),
-        shadowBias = floatArrayOf(0.010f, 0.002f, -0.002f),
-        highlightTint = floatArrayOf(1.075f, 1.000f, 0.915f)
+        shadowBias = floatArrayOf(0.003f, 0.001f, 0.001f),
+        highlightTint = floatArrayOf(1.025f, 1.002f, 0.974f)
     )
 
     val FINEPIX_2003 = CcdProfile(
         id = "finepix_2003",
         displayName = "FinePix 2003",
-        expEv = 0.14f,
-        contrast = 0.96f,
-        saturation = 1.18f,
-        clipKnee = 0.88f,
-        bloom = 0.10f,
-        purpleFringe = 0.10f,
-        sharpen = 0.26f,
-        noise = 0.024f,
+        expEv = 0.054f,
+        contrast = 1.032f,
+        saturation = 1.137f,
+        clipKnee = 0.873f,
+        bloom = 0.08f,
+        purpleFringe = 0.08f,
+        sharpen = 0.24f,
+        noise = 0.018f,
         matrixRowMajor = floatArrayOf(
-            0.94f, -0.03f,  0.01f,
-           -0.03f,  1.16f, -0.01f,
-            0.00f,  0.04f,  1.00f
+            1.012f, -0.023f, 0.003f,
+            -0.023f, 1.095f, -0.010f,
+            0.000f, 0.026f, 1.000f
         ),
-        shadowBias = floatArrayOf(-0.004f, 0.014f, 0.008f),
-        highlightTint = floatArrayOf(0.955f, 1.045f, 1.000f)
+        shadowBias = floatArrayOf(-0.002f, 0.006f, 0.004f),
+        highlightTint = floatArrayOf(0.984f, 1.020f, 0.996f)
     )
 
     val EXILIM_2006 = CcdProfile(
         id = "exilim_2006",
         displayName = "Exilim 2006",
-        expEv = -0.10f,
-        contrast = 1.30f,
-        saturation = 0.82f,
-        clipKnee = 0.76f,
-        bloom = 0.10f,
-        purpleFringe = 0.10f,
-        sharpen = 0.40f,
-        noise = 0.028f,
+        expEv = -0.032f,
+        contrast = 1.218f,
+        saturation = 1.010f,
+        clipKnee = 0.814f,
+        bloom = 0.08f,
+        purpleFringe = 0.08f,
+        sharpen = 0.34f,
+        noise = 0.022f,
         matrixRowMajor = floatArrayOf(
-            1.04f, -0.04f,  0.00f,
-           -0.03f,  1.02f,  0.00f,
-            0.02f,  0.00f,  1.06f
+            1.054f, -0.040f, 0.000f,
+            -0.030f, 1.034f, 0.000f,
+            0.013f, 0.000f, 1.040f
         ),
-        shadowBias = floatArrayOf(0.000f, 0.000f, 0.006f),
-        highlightTint = floatArrayOf(1.015f, 1.010f, 1.035f)
+        shadowBias = floatArrayOf(0.000f, 0.000f, 0.003f),
+        highlightTint = floatArrayOf(1.012f, 1.003f, 1.011f)
     )
 
     private val CAMERA_TO_PROFILE: Map<String, CcdProfile> = mapOf(

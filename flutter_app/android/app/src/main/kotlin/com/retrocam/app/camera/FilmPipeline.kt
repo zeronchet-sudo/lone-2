@@ -38,100 +38,100 @@ object FilmPipeline {
     val PORTRA_400 = FilmStockProfile(
         id = "portra_400",
         displayName = "Portra 400",
-        expEv = 0.18f,
-        gamma = 0.96f,
-        shoulder = 0.42f,
-        toeLift = 0.012f,
+        expEv = 0.124f,
+        gamma = 1.030f,
+        shoulder = 0.350f,
+        toeLift = 0.007f,
         halation = 0.12f,
         grain = 0.14f,
         matrixRowMajor = floatArrayOf(
-            1.04f,  0.02f, -0.01f,
-            0.00f,  1.01f,  0.01f,
-           -0.01f,  0.03f,  0.98f
+            1.033f, 0.013f, -0.010f,
+            -0.007f, 1.017f, 0.010f,
+            -0.010f, 0.023f, 1.001f
         ),
-        channelGamma = floatArrayOf(0.97f, 1.00f, 1.02f),
-        paperShadow = floatArrayOf(0.002f, 0.004f, 0.010f),
-        paperHighlight = floatArrayOf(1.035f, 1.010f, 0.965f),
+        channelGamma = floatArrayOf(0.984f, 1.000f, 0.999f),
+        paperShadow = floatArrayOf(0.001f, 0.002f, 0.006f),
+        paperHighlight = floatArrayOf(1.015f, 1.004f, 0.987f),
         mono = false
     )
 
     val GOLD_200 = FilmStockProfile(
         id = "gold_200",
         displayName = "Gold 200",
-        expEv = 0.06f,
-        gamma = 1.16f,
-        shoulder = 0.24f,
-        toeLift = 0.002f,
+        expEv = 0.074f,
+        gamma = 1.103f,
+        shoulder = 0.268f,
+        toeLift = 0.003f,
         halation = 0.16f,
         grain = 0.18f,
         matrixRowMajor = floatArrayOf(
-            1.12f,  0.04f, -0.04f,
-           -0.01f,  1.03f, -0.01f,
-           -0.04f,  0.00f,  0.88f
+            1.077f, 0.026f, -0.026f,
+            -0.010f, 1.030f, -0.003f,
+            -0.026f, 0.007f, 0.951f
         ),
-        channelGamma = floatArrayOf(0.96f, 1.00f, 1.06f),
-        paperShadow = floatArrayOf(0.008f, 0.002f, -0.001f),
-        paperHighlight = floatArrayOf(1.080f, 1.010f, 0.890f),
+        channelGamma = floatArrayOf(0.974f, 1.000f, 1.024f),
+        paperShadow = floatArrayOf(0.003f, 0.001f, 0.001f),
+        paperHighlight = floatArrayOf(1.036f, 1.006f, 0.955f),
         mono = false
     )
 
     val SUPERIA_400 = FilmStockProfile(
         id = "superia_400",
         displayName = "Superia 400",
-        expEv = 0.08f,
-        gamma = 1.12f,
-        shoulder = 0.30f,
-        toeLift = 0.006f,
+        expEv = 0.066f,
+        gamma = 1.106f,
+        shoulder = 0.286f,
+        toeLift = 0.005f,
         halation = 0.12f,
         grain = 0.20f,
         matrixRowMajor = floatArrayOf(
-            0.94f, -0.04f,  0.04f,
-           -0.04f,  1.14f,  0.02f,
-            0.02f,  0.02f,  1.10f
+            0.990f, -0.033f, 0.026f,
+            -0.033f, 1.082f, 0.006f,
+            0.020f, 0.006f, 1.057f
         ),
-        channelGamma = floatArrayOf(1.04f, 0.96f, 0.98f),
-        paperShadow = floatArrayOf(-0.002f, 0.012f, 0.020f),
-        paperHighlight = floatArrayOf(0.945f, 1.035f, 1.045f),
+        channelGamma = floatArrayOf(1.018f, 0.974f, 0.987f),
+        paperShadow = floatArrayOf(0.000f, 0.005f, 0.010f),
+        paperHighlight = floatArrayOf(0.980f, 1.016f, 1.016f),
         mono = false
     )
 
     val EKTAR_100 = FilmStockProfile(
         id = "ektar_100",
         displayName = "Ektar 100",
-        expEv = -0.10f,
-        gamma = 1.30f,
-        shoulder = 0.22f,
-        toeLift = 0.000f,
+        expEv = -0.058f,
+        gamma = 1.216f,
+        shoulder = 0.248f,
+        toeLift = 0.001f,
         halation = 0.10f,
         grain = 0.08f,
         matrixRowMajor = floatArrayOf(
-            1.26f, -0.08f, -0.08f,
-           -0.06f,  1.14f, -0.06f,
-           -0.05f, -0.07f,  1.22f
+            1.176f, -0.052f, -0.052f,
+            -0.039f, 1.112f, -0.039f,
+            -0.029f, -0.049f, 1.157f
         ),
-        channelGamma = floatArrayOf(0.98f, 1.00f, 1.02f),
-        paperShadow = floatArrayOf(0.000f, 0.000f, 0.008f),
-        paperHighlight = floatArrayOf(1.040f, 0.990f, 0.940f),
+        channelGamma = floatArrayOf(0.994f, 1.000f, 1.013f),
+        paperShadow = floatArrayOf(0.000f, 0.000f, 0.005f),
+        paperHighlight = floatArrayOf(1.018f, 0.997f, 0.981f),
         mono = false
     )
 
     val TRIX_400 = FilmStockProfile(
         id = "trix_400",
         displayName = "Tri-X 400",
-        expEv = 0.02f,
-        gamma = 1.36f,
-        shoulder = 0.26f,
-        toeLift = 0.002f,
+        expEv = 0.020f,
+        gamma = 1.305f,
+        shoulder = 0.282f,
+        toeLift = 0.003f,
         halation = 0.10f,
-        grain = 0.46f,
+        grain = 0.42f,
         matrixRowMajor = floatArrayOf(
-            0.38f, 0.52f, 0.10f,
-            0.38f, 0.52f, 0.10f,
-            0.38f, 0.52f, 0.10f
+            0.358f, 0.542f, 0.100f,
+            0.358f, 0.542f, 0.100f,
+            0.358f, 0.542f, 0.100f
         ),
-        channelGamma = floatArrayOf(1.00f, 1.00f, 1.00f),
-        paperShadow = floatArrayOf(0.000f, 0.000f, 0.000f),
-        paperHighlight = floatArrayOf(1.010f, 1.005f, 0.995f),
+        channelGamma = floatArrayOf(1.000f, 1.000f, 1.000f),
+        paperShadow = floatArrayOf(0.001f, 0.001f, 0.001f),
+        paperHighlight = floatArrayOf(1.007f, 1.003f, 0.994f),
         mono = true
     )
 

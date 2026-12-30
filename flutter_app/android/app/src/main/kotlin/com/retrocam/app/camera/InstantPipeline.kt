@@ -39,81 +39,81 @@ object InstantPipeline {
     val INSTAX_SQUARE = InstantProfile(
         id = "instax_square",
         displayName = "Instax Square",
-        expEv = 0.22f,
-        gamma = 0.94f,
-        shoulder = 0.34f,
-        toeLift = 0.018f,
+        expEv = 0.130f,
+        gamma = 1.045f,
+        shoulder = 0.295f,
+        toeLift = 0.010f,
         softness = 0.06f,
-        vignette = 0.14f,
+        vignette = 0.140f,
         chemWarmCorner = 0.015f,
-        grain = 0.10f,
+        grain = 0.08f,
         matrixRowMajor = floatArrayOf(
-            1.06f,  0.01f,  0.02f,
-           -0.02f,  0.97f,  0.02f,
-            0.02f,  0.02f,  1.04f
+            1.030f, 0.010f, 0.005f,
+            -0.013f, 1.000f, 0.013f,
+            0.005f, 0.020f, 1.025f
         ),
-        shadowTint = floatArrayOf(0.012f, 0.004f, 0.018f),
-        highlightTint = floatArrayOf(1.055f, 0.975f, 1.025f)
+        shadowTint = floatArrayOf(0.006f, 0.005f, 0.012f),
+        highlightTint = floatArrayOf(1.021f, 0.994f, 0.999f)
     )
 
     val INSTAX_MINI = InstantProfile(
         id = "instax_mini",
         displayName = "Instax Mini",
-        expEv = 0.16f,
-        gamma = 1.04f,
-        shoulder = 0.28f,
-        toeLift = 0.014f,
+        expEv = 0.130f,
+        gamma = 1.084f,
+        shoulder = 0.265f,
+        toeLift = 0.010f,
         softness = 0.05f,
-        vignette = 0.12f,
-        chemWarmCorner = 0.008f,
-        grain = 0.11f,
+        vignette = 0.120f,
+        chemWarmCorner = 0.009f,
+        grain = 0.08f,
         matrixRowMajor = floatArrayOf(
-            0.91f,  0.00f,  0.04f,
-           -0.01f,  1.06f,  0.03f,
-            0.02f,  0.05f,  1.14f
+            0.969f, 0.000f, 0.025f,
+            -0.010f, 1.038f, 0.023f,
+            0.013f, 0.035f, 1.073f
         ),
-        shadowTint = floatArrayOf(-0.002f, 0.014f, 0.026f),
-        highlightTint = floatArrayOf(0.935f, 1.025f, 1.075f)
+        shadowTint = floatArrayOf(0.001f, 0.010f, 0.017f),
+        highlightTint = floatArrayOf(0.976f, 1.010f, 1.034f)
     )
 
     val POLAROID_600 = InstantProfile(
         id = "polaroid_600",
         displayName = "Polaroid 600",
-        expEv = 0.06f,
-        gamma = 1.10f,
-        shoulder = 0.38f,
-        toeLift = 0.022f,
+        expEv = 0.075f,
+        gamma = 1.085f,
+        shoulder = 0.350f,
+        toeLift = 0.015f,
         softness = 0.09f,
-        vignette = 0.30f,
-        chemWarmCorner = 0.045f,
-        grain = 0.12f,
+        vignette = 0.225f,
+        chemWarmCorner = 0.034f,
+        grain = 0.10f,
         matrixRowMajor = floatArrayOf(
-            1.09f,  0.02f, -0.02f,
-           -0.01f,  1.02f,  0.01f,
-           -0.02f,  0.03f,  0.89f
+            1.052f, 0.013f, -0.013f,
+            -0.010f, 1.020f, 0.010f,
+            -0.013f, 0.030f, 0.973f
         ),
-        shadowTint = floatArrayOf(0.000f, 0.016f, 0.020f),
-        highlightTint = floatArrayOf(1.075f, 1.020f, 0.895f)
+        shadowTint = floatArrayOf(0.002f, 0.009f, 0.011f),
+        highlightTint = floatArrayOf(1.031f, 1.009f, 0.963f)
     )
 
     val SX70 = InstantProfile(
         id = "sx70",
         displayName = "SX-70",
-        expEv = -0.06f,
-        gamma = 1.22f,
-        shoulder = 0.42f,
-        toeLift = 0.018f,
+        expEv = 0.030f,
+        gamma = 1.145f,
+        shoulder = 0.375f,
+        toeLift = 0.015f,
         softness = 0.10f,
-        vignette = 0.38f,
-        chemWarmCorner = 0.068f,
-        grain = 0.13f,
+        vignette = 0.275f,
+        chemWarmCorner = 0.049f,
+        grain = 0.10f,
         matrixRowMajor = floatArrayOf(
-            1.16f,  0.03f, -0.03f,
-           -0.01f,  1.00f, -0.01f,
-           -0.04f,  0.02f,  0.78f
+            1.085f, 0.022f, -0.022f,
+            -0.010f, 1.015f, -0.003f,
+            -0.025f, 0.020f, 0.915f
         ),
-        shadowTint = floatArrayOf(0.012f, 0.008f, 0.000f),
-        highlightTint = floatArrayOf(1.110f, 0.985f, 0.810f)
+        shadowTint = floatArrayOf(0.007f, 0.006f, 0.004f),
+        highlightTint = floatArrayOf(1.044f, 1.001f, 0.931f)
     )
 
     private val CAMERA_TO_PROFILE: Map<String, InstantProfile> = mapOf(
