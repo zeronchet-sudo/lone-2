@@ -1037,9 +1037,11 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     child: Text(
                       '${activeEntry.name} · $categoryLabel',
                       style: const TextStyle(
-                        color: AppTheme.warmGray,
+                        color: Color(0x94F5F5F7),
                         fontSize: 11.5,
-                        letterSpacing: 0.4,
+                        fontWeight: FontWeight.w500,
+                        letterSpacing: 0.1,
+                        height: 1.0,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -1047,18 +1049,18 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                   GestureDetector(
                     onTap: () => _showWatermarkSheet(st, wmOn),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Container(
-                            width: 5.5,
-                            height: 5.5,
+                            width: 5,
+                            height: 5,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               color: wmOn
-                                  ? AppTheme.accentColor
-                                  : AppTheme.warmGray.withValues(alpha: 0.45),
+                                  ? const Color(0xFFFFD966)
+                                  : const Color(0x47FFFFFF),
                             ),
                           ),
                           const SizedBox(width: 5),
@@ -1066,10 +1068,11 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                             '水印',
                             style: TextStyle(
                               color: wmOn
-                                  ? AppTheme.accentColor
-                                  : AppTheme.warmGray,
+                                  ? const Color(0xFFFFD966)
+                                  : const Color(0x8FF5F5F7),
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
+                              fontWeight: wmOn ? FontWeight.w600 : FontWeight.w500,
+                              height: 1.0,
                             ),
                           ),
                         ],
@@ -1087,10 +1090,13 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                             : '美颜',
                         style: TextStyle(
                           color: st.beautyStrength > 0.01
-                              ? AppTheme.accentColor
-                              : AppTheme.warmGray,
+                              ? const Color(0xFFFFD966)
+                              : const Color(0x8FF5F5F7),
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: st.beautyStrength > 0.01
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          height: 1.0,
                         ),
                       ),
                     ),
@@ -1108,10 +1114,13 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                         '辅助线',
                         style: TextStyle(
                           color: ref.watch(guideLinesProvider)
-                              ? AppTheme.accentColor
-                              : AppTheme.warmGray,
+                              ? const Color(0xFFFFD966)
+                              : const Color(0x8FF5F5F7),
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: ref.watch(guideLinesProvider)
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          height: 1.0,
                         ),
                       ),
                     ),
@@ -1208,84 +1217,6 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     ),
                   ],
                 ),
-              ),
-            ),
-
-            // ── 4 & 5. 可折叠相机与相纸抽屉（默认收起，把空间留给取景画面） ──
-            AnimatedCrossFade(
-              duration: const Duration(milliseconds: 240),
-              crossFadeState: _deckOpen
-                  ? CrossFadeState.showSecond
-                  : CrossFadeState.showFirst,
-              firstChild: const SizedBox(width: double.infinity, height: 0),
-              secondChild: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    height: 42,
-                    decoration: const BoxDecoration(
-                      color: AppTheme.backgroundColor,
-                      border: Border(
-                        bottom: BorderSide(
-                            color: AppTheme.hairlineColor, width: 0.6),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _CategoryTab(
-                          label: '胶片',
-                          active: _selectedCategory == 'film',
-                          onTap: () => _selectCategory('film'),
-                        ),
-                        const SizedBox(width: 20),
-                        _CategoryTab(
-                          label: 'CCD',
-                          active: _selectedCategory == 'ccd',
-                          onTap: () => _selectCategory('ccd'),
-                        ),
-                        const SizedBox(width: 20),
-                        _CategoryTab(
-                          label: '拍立得',
-                          active: _selectedCategory == 'instant',
-                          onTap: () => _selectCategory('instant'),
-                        ),
-                        const SizedBox(width: 20),
-                        _CategoryTab(
-                          label: '尼康云创',
-                          active: _selectedCategory == 'nikon',
-                          onTap: () => _selectCategory('nikon'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(
-                    height: 72,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                      itemCount: categoryCameras.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 10),
-                      itemBuilder: (context, i) {
-                        final camEntry = categoryCameras[i];
-                        return SizedBox(
-                          width: categoryCameras.length <= 2
-                              ? (MediaQuery.of(context).size.width - 42) / 2
-                              : 152,
-                          child: _LoneCameraCard(
-                            entry: camEntry,
-                            isActive: st.activeCameraId == camEntry.id,
-                            subtitle: _cameraSubtitle(camEntry),
-                            onTap: () {
-                              HapticFeedback.selectionClick();
-                              notifier.switchToCamera(camEntry.id);
-                            },
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
               ),
             ),
 
@@ -1394,6 +1325,104 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
           ],
         ),
           ),
+          // ── 悬浮滤镜抽屉（Stack 覆盖，绝不挤压取景框高度 → 彻底消除闪黑） ──
+          if (_deckOpen)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 92 + MediaQuery.of(context).padding.bottom * 0.1,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: const Color(0xF018181B),
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(22),
+                    bottom: Radius.circular(18),
+                  ),
+                  border: Border.all(
+                    color: const Color(0x1FFFFFFF),
+                    width: 0.8,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x99000000),
+                      blurRadius: 24,
+                      offset: Offset(0, -6),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      height: 42,
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: Color(0x17FFFFFF),
+                            width: 0.6,
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _CategoryTab(
+                            label: '胶片',
+                            active: _selectedCategory == 'film',
+                            onTap: () => _selectCategory('film'),
+                          ),
+                          const SizedBox(width: 20),
+                          _CategoryTab(
+                            label: 'CCD',
+                            active: _selectedCategory == 'ccd',
+                            onTap: () => _selectCategory('ccd'),
+                          ),
+                          const SizedBox(width: 20),
+                          _CategoryTab(
+                            label: '拍立得',
+                            active: _selectedCategory == 'instant',
+                            onTap: () => _selectCategory('instant'),
+                          ),
+                          const SizedBox(width: 20),
+                          _CategoryTab(
+                            label: '尼康云创',
+                            active: _selectedCategory == 'nikon',
+                            onTap: () => _selectCategory('nikon'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      height: 76,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                        itemCount: categoryCameras.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 10),
+                        itemBuilder: (context, i) {
+                          final camEntry = categoryCameras[i];
+                          return SizedBox(
+                            width: categoryCameras.length <= 2
+                                ? (MediaQuery.of(context).size.width - 58) / 2
+                                : 148,
+                            child: _LoneCameraCard(
+                              entry: camEntry,
+                              isActive: st.activeCameraId == camEntry.id,
+                              subtitle: _cameraSubtitle(camEntry),
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                notifier.switchToCamera(camEntry.id);
+                              },
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (_developingPhotoPath != null)
             Positioned.fill(
               child: _InstantDevelopOverlay(

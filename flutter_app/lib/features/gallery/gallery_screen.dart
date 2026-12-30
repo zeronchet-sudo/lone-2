@@ -370,6 +370,30 @@ class _GalleryScreenState extends State<GalleryScreen> {
       ValueNotifier<Set<String>>(<String>{});
   bool _showAlbumDropdown = false;
   String _currentAlbumId = 'all';
+  String _activeCategoryFilter = 'all';
+
+  void _applyCategoryFilter(String cat) {
+    setState(() {
+      _activeCategoryFilter = cat;
+      _showAlbumDropdown = false;
+      if (cat == 'all') {
+        _assets = List<AssetEntity>.from(_allDazzAssets);
+      } else {
+        final matchingIds = <String>{
+          for (final cam in kAllCameras)
+            if ((cam.category ?? '').toLowerCase() == cat) cam.id,
+        };
+        _assets = _allDazzAssets.where((a) {
+          final cid = _cameraIdForAsset(a);
+          if (cid != null && matchingIds.contains(cid)) return true;
+          final t = (a.title ?? '').toLowerCase();
+          return cat == 'nikon'
+              ? t.contains('nikon')
+              : t.contains(cat);
+        }).toList();
+      }
+    });
+  }
   String _currentAlbumName = '';
   Map<String, int> _albumCounts = {};
   List<_AlbumEntry> _cameraAlbumEntries = [];
@@ -759,53 +783,46 @@ class _GalleryScreenState extends State<GalleryScreen> {
   }
 
   Widget _buildAppBar() {
+    const chips = <(String, String)>[
+      ('all', '全部'),
+      ('film', '胶片'),
+      ('ccd', 'CCD'),
+      ('instant', '拍立得'),
+      ('nikon', '尼康云创'),
+    ];
     return SafeArea(
       bottom: false,
-      child: SizedBox(
-        height: 52,
-        child: Row(
-          children: [
-            IconButton(
-              icon: const Icon(Icons.arrow_back_ios,
-                  color: Colors.white, size: 20),
-              onPressed: _backToCamera,
-            ),
-            Expanded(
-              child: GestureDetector(
-                onTap: _cameraAlbumEntries.length > 1
-                    ? () =>
-                        setState(() => _showAlbumDropdown = !_showAlbumDropdown)
-                    : null,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  mainAxisSize: MainAxisSize.max,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        _currentAlbumName,
-                        style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (_cameraAlbumEntries.length > 1) ...[
-                      const SizedBox(width: 4),
-                      Icon(
-                        _showAlbumDropdown
-                            ? Icons.keyboard_arrow_up
-                            : Icons.keyboard_arrow_down,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ],
-                  ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 12, 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                const Text(
+                  '作品',
+                  style: TextStyle(
+                    color: Color(0xFFF5F5F7),
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                    height: 1.0,
+                  ),
                 ),
-              ),
-            ),
-            _isSelectionMode
-                ? Row(
+                const SizedBox(width: 8),
+                Text(
+                  '${_assets.length} 张',
+                  style: const TextStyle(
+                    color: Color(0x99F5F5F7),
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const Spacer(),
+                if (_isSelectionMode)
+                  Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       ValueListenableBuilder<Set<String>>(
@@ -814,7 +831,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           return Text(
                             '${selected.length}/${_assets.length}',
                             style: const TextStyle(
-                                color: Colors.white70, fontSize: 13),
+                                color: Colors.white70, fontSize: 12.5),
                           );
                         },
                       ),
@@ -824,6 +841,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
                               ? Icons.check_box
                               : Icons.check_box_outline_blank,
                           color: Colors.white,
+                          size: 20,
                         ),
                         onPressed: _toggleSelectAll,
                       ),
@@ -834,13 +852,13 @@ class _GalleryScreenState extends State<GalleryScreen> {
                           return IconButton(
                             icon: _isDeletingSelection
                                 ? const SizedBox(
-                                    width: 20,
-                                    height: 20,
+                                    width: 18,
+                                    height: 18,
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2, color: Colors.white),
                                   )
                                 : const Icon(Icons.delete_outline,
-                                    color: Colors.white),
+                                    color: Color(0xFFFF5C5C), size: 20),
                             onPressed:
                                 _isDeletingSelection ? null : _deleteSelected,
                           );
@@ -855,18 +873,70 @@ class _GalleryScreenState extends State<GalleryScreen> {
                                 }),
                         child: Text(_s().cancel,
                             style: const TextStyle(
-                                color: Colors.white, fontSize: 15)),
+                                color: Colors.white, fontSize: 14)),
                       ),
                     ],
                   )
-                : TextButton(
+                else
+                  TextButton(
                     onPressed: () => setState(() => _isSelectionMode = true),
-                    child: Text(_s().select,
-                        style:
-                            const TextStyle(color: Colors.white, fontSize: 15)),
+                    child: Text(
+                      _s().select,
+                      style: const TextStyle(
+                        color: Color(0xCCF5F5F7),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
                   ),
-          ],
-        ),
+              ],
+            ),
+          ),
+          SizedBox(
+            height: 34,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+              itemCount: chips.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 7),
+              itemBuilder: (_, i) {
+                final (key, label) = chips[i];
+                final active = _activeCategoryFilter == key;
+                return GestureDetector(
+                  onTap: () => _applyCategoryFilter(key),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 13),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0x29FFD966)
+                          : const Color(0xFF1C1C1E),
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: active
+                            ? const Color(0x8CFFD966)
+                            : const Color(0x14FFFFFF),
+                        width: 0.9,
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      style: TextStyle(
+                        color: active
+                            ? const Color(0xFFFFD966)
+                            : const Color(0x99F5F5F7),
+                        fontSize: 12,
+                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                        height: 1.0,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
       ),
     );
   }
@@ -903,11 +973,11 @@ class _GalleryScreenState extends State<GalleryScreen> {
 
     final itemCount = _assets.length + 1;
     return GridView.builder(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 96),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
-        crossAxisSpacing: 0,
-        mainAxisSpacing: 0,
+        crossAxisSpacing: 6,
+        mainAxisSpacing: 6,
       ),
       itemCount: itemCount,
       cacheExtent: 1600,
