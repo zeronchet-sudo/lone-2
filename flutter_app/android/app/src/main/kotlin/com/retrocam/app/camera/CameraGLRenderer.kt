@@ -731,7 +731,13 @@ void main() {
     vec3 color = (uSharpen > 0.001) ? applySharpen(denoisedColor, uv, uSharpen) : denoisedColor;
 
     // Pass 1.5: 线性光空间曝光补偿 + 可控直闪衰减（对齐 CaptureGLProcessor.kt）
-    if (uExposureOffset != 0.0) {
+    // 三套独立管线激活时将 uExposureOffset 延迟到管线内部 HDR 线性域应用，避免后续函数 clamp 提前削平高光
+    bool inLonePipeline = (uBaseMode <= 0.5) && (
+        uFilmPipelineEnabled > 0.5 ||
+        uCcdPipelineEnabled > 0.5 ||
+        uInstantPipelineEnabled > 0.5
+    );
+    if (!inLonePipeline && uExposureOffset != 0.0) {
         vec3 lin = srgbToLinearP(color) * pow(2.0, uExposureOffset);
         color = linearToSrgbP(clamp(lin, 0.0, 1.0));
     }
@@ -752,15 +758,15 @@ void main() {
 
     // Phase 1: 独立胶片线性光管线（与 CaptureGLProcessor 完全一致）
     if (uFilmPipelineEnabled > 0.5) {
-        fragColor = vec4(applyFilmLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime), 1.0);
+        fragColor = vec4(applyFilmLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime, uExposureOffset), 1.0);
         return;
     }
     if (uCcdPipelineEnabled > 0.5) {
-        fragColor = vec4(applyCcdLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime), 1.0);
+        fragColor = vec4(applyCcdLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime, uExposureOffset), 1.0);
         return;
     }
     if (uInstantPipelineEnabled > 0.5) {
-        fragColor = vec4(applyInstantLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime), 1.0);
+        fragColor = vec4(applyInstantLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime, uExposureOffset), 1.0);
         return;
     }
 

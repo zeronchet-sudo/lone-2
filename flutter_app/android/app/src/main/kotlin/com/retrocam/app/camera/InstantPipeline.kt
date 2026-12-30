@@ -148,7 +148,8 @@ vec3 applyInstantLinearPipeline(
     vec2 uv,
     sampler2D srcTex,
     vec2 texelSize,
-    float timeSeed
+    float timeSeed,
+    float extraExpEv
 ) {
     // 1. 轻度化学显影柔化（即时相纸扩散层特征）
     vec3 baseSrgb = srgbInput;
@@ -159,11 +160,12 @@ vec3 applyInstantLinearPipeline(
             texture(srcTex, clamp(uv + vec2(0.0,  texelSize.y * 1.4), 0.0, 1.0)).rgb +
             texture(srcTex, clamp(uv + vec2(0.0, -texelSize.y * 1.4), 0.0, 1.0)).rgb
         ) * 0.25;
-        baseSrgb = mix(srgbInput, soft, uInstantSoftness * 0.45);
+        vec3 rawCenter = texture(srcTex, uv).rgb;
+        baseSrgb = clamp(srgbInput + (soft - rawCenter) * (uInstantSoftness * 0.45), 0.0, 1.0);
     }
 
     // 2. sRGB -> 线性光空间 + 窄宽容度曝光
-    vec3 lin = loneSrgbToLinear(baseSrgb) * pow(2.0, uInstantExpEv);
+    vec3 lin = loneSrgbToLinear(baseSrgb) * pow(2.0, uInstantExpEv + extraExpEv);
 
     // 3. 即时染料色彩偏移矩阵
     lin = max(vec3(0.0), uInstantMatrix * lin);

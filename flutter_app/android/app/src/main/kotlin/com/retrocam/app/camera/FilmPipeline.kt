@@ -174,25 +174,30 @@ vec3 applyFilmLinearPipeline(
     vec2 uv,
     sampler2D srcTex,
     vec2 texelSize,
-    float timeSeed
+    float timeSeed,
+    float extraExpEv
 ) {
-    // 1. sRGB -> 线性光空间 + 曝光偏移
-    vec3 lin = loneSrgbToLinear(srgbInput) * pow(2.0, uFilmExpEv);
+    // 1. sRGB -> 线性光空间 + 合并曝光偏移（避免管线入口前过早 clamp 截断高光）
+    float totalExpEv = uFilmExpEv + extraExpEv;
+    vec3 lin = loneSrgbToLinear(srgbInput) * pow(2.0, totalExpEv);
 
     // 2. 3×3 染料串色/蒙版矩阵（行主序转列主序上传后直接左乘）
     lin = max(vec3(0.0), uFilmMatrix * lin);
 
-    // 3. 轻量化 9-tap 红橙光学辉光（仅在高亮阈值以上触发）
+    // 3. 轻量化 9-tap 红橙光学辉光（抬高阈值 + 二次方衰减 + 短边比例半径）
     if (uFilmHalation > 0.005) {
-        float radius = 6.0;
+        float shortPx = 1.0 / max(max(texelSize.x, texelSize.y), 1e-6);
+        float radiusPx = clamp(shortPx * 0.0055, 2.0, 28.0);
+        float expGain = pow(2.0, totalExpEv);
         float hAcc = 0.0;
         float wSum = 0.0;
         for (int ix = -1; ix <= 1; ix++) {
             for (int iy = -1; iy <= 1; iy++) {
-                vec2 sUv = clamp(uv + vec2(float(ix), float(iy)) * texelSize * radius, 0.0, 1.0);
-                vec3 sLin = loneSrgbToLinear(texture(srcTex, sUv).rgb);
+                vec2 sUv = clamp(uv + vec2(float(ix), float(iy)) * texelSize * radiusPx, 0.0, 1.0);
+                vec3 sLin = loneSrgbToLinear(texture(srcTex, sUv).rgb) * expGain;
                 float sLum = dot(sLin, vec3(0.2126, 0.7152, 0.0722));
-                float bright = smoothstep(0.42, 1.0, sLum);
+                float t = smoothstep(0.82, 1.0, sLum);
+                float bright = t * t;
                 float w = (ix == 0 && iy == 0) ? 2.0 : 1.0;
                 hAcc += bright * w;
                 wSum += w;

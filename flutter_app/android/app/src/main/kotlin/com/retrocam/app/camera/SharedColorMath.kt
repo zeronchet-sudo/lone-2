@@ -33,14 +33,23 @@ vec3 loneLinearToSrgb(vec3 c) {
     return mix(high, low, step(clamped, vec3(0.0031308)));
 }
 
-// H&D 特性密度曲线（线性光域）：趾部抬升 + 乳剂反差 + 渐近肩部柔滚
+// H&D 特性密度曲线（线性光域）：趾部抬升 + 乳剂反差 + C1 连续软白点肩部映射
 float loneHdCurve(float x, float gammaVal, float shoulder, float toeLift) {
     float v = max(0.0, x);
     float y = pow(v + 1e-6, gammaVal);
     float s = max(0.0, shoulder);
     if (s > 0.001) {
         float k = 1.0 + s * 1.45;
-        y = (y * (1.0 + y / (k * k))) / (1.0 + y * s * 0.92);
+        float invK2 = 1.0 / (k * k);
+        float num = y * (1.0 + y * invK2);
+        float den = 1.0 + y * s * 0.92;
+        float ref = min((1.0 + invK2) / (1.0 + s * 0.92), 1.0);
+        y = (num / den) / max(ref, 1e-4);
+        if (y > 0.86) {
+            float u = (y - 0.86) / 0.14;
+            float p = clamp(1.30 - 0.45 * s, 0.95, 1.60);
+            y = 0.86 + 0.14 * u / pow(1.0 + pow(u, p), 1.0 / p);
+        }
     }
     return clamp(toeLift + y * (1.0 - toeLift), 0.0, 1.0);
 }

@@ -157,10 +157,11 @@ vec3 applyCcdLinearPipeline(
     vec2 uv,
     sampler2D srcTex,
     vec2 texelSize,
-    float timeSeed
+    float timeSeed,
+    float extraExpEv
 ) {
-    // 1. sRGB -> Linear + 曝光
-    vec3 lin = loneSrgbToLinear(srgbInput) * pow(2.0, uCcdExpEv);
+    // 1. sRGB -> Linear + 合并曝光（避免管线入口前过早 clamp 截断高光）
+    vec3 lin = loneSrgbToLinear(srgbInput) * pow(2.0, uCcdExpEv + extraExpEv);
 
     // 2. CCD / CMYG 风格通道串扰矩阵
     lin = max(vec3(0.0), uCcdMatrix * lin);
@@ -187,7 +188,7 @@ vec3 applyCcdLinearPipeline(
 
     // 4. 高反差边缘微弱紫边（老小底镜头常见像差）
     if (uCcdPurpleFringe > 0.005) {
-        float lumC = dot(lin, vec3(0.2126, 0.7152, 0.0722));
+        float lumC = dot(loneSrgbToLinear(texture(srcTex, uv).rgb), vec3(0.2126, 0.7152, 0.0722));
         float lumR = dot(loneSrgbToLinear(texture(srcTex, clamp(uv + vec2(texelSize.x * 2.0, 0.0), 0.0, 1.0)).rgb), vec3(0.2126, 0.7152, 0.0722));
         float lumL = dot(loneSrgbToLinear(texture(srcTex, clamp(uv - vec2(texelSize.x * 2.0, 0.0), 0.0, 1.0)).rgb), vec3(0.2126, 0.7152, 0.0722));
         float edge = clamp(abs(lumR - lumL) * 4.5, 0.0, 1.0) * smoothstep(0.45, 0.90, max(max(lumC, lumR), lumL));
@@ -214,7 +215,7 @@ vec3 applyCcdLinearPipeline(
             texture(srcTex, clamp(uv + vec2(0.0,  texelSize.y), 0.0, 1.0)).rgb +
             texture(srcTex, clamp(uv + vec2(0.0, -texelSize.y), 0.0, 1.0)).rgb
         ) * 0.25;
-        float detail = dot(srgbInput - blur, vec3(0.2126, 0.7152, 0.0722));
+        float detail = dot(texture(srcTex, uv).rgb - blur, vec3(0.2126, 0.7152, 0.0722));
         outSrgb = clamp(outSrgb + vec3(detail * uCcdSharpen * 0.55), 0.0, 1.0);
     }
 
