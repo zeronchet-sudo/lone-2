@@ -1008,7 +1008,8 @@ void main() {
     bool inLonePipeline = (uBaseMode <= 0.5) && (
         uFilmPipelineEnabled > 0.5 ||
         uCcdPipelineEnabled > 0.5 ||
-        uInstantPipelineEnabled > 0.5
+        uInstantPipelineEnabled > 0.5 ||
+        uCs2Enabled > 0.5
     );
     if (!inLonePipeline && uExposureOffset != 0.0) {
         vec3 lin = srgbToLinear(color) * pow(2.0, uExposureOffset);
@@ -1040,6 +1041,10 @@ void main() {
     }
     if (uInstantPipelineEnabled > 0.5) {
         fragColor = vec4(applyInstantLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime, uExposureOffset), 1.0);
+        return;
+    }
+    if (uCs2Enabled > 0.5) {
+        fragColor = vec4(applyColorSystem2Pipeline(color, uv, uInputTexture, uTexelSize, uTime, uExposureOffset), 1.0);
         return;
     }
 
@@ -1260,6 +1265,7 @@ void main() {
     private val filmUniforms = FilmPipeline.UniformHandles()
     private val ccdUniforms = CcdPipeline.UniformHandles()
     private val instantUniforms = InstantPipeline.UniformHandles()
+    private val cs2Uniforms = LoneColorSystem2.UniformHandles()
     private var uLutSize = -1
     private var uBaseMode = -1
     private var baseProgram = 0
@@ -1696,7 +1702,7 @@ void main() {
     private fun initGL() {
         // 编译着色器
         val vs = compileShader(GLES30.GL_VERTEX_SHADER, VERTEX_SHADER)
-        val patchedFs = FRAGMENT_SHADER.replaceFirst("void main() {", SharedColorMath.GLSL_HELPERS + "\n" + FilmPipeline.GLSL_STAGE + "\n" + CcdPipeline.GLSL_STAGE + "\n" + InstantPipeline.GLSL_STAGE + "\nvoid main() {")
+        val patchedFs = FRAGMENT_SHADER.replaceFirst("void main() {", SharedColorMath.GLSL_HELPERS + "\n" + FilmPipeline.GLSL_STAGE + "\n" + CcdPipeline.GLSL_STAGE + "\n" + InstantPipeline.GLSL_STAGE + "\n" + LoneColorSystem2.GLSL_STAGE + "\nvoid main() {")
         val fs = compileShader(GLES30.GL_FRAGMENT_SHADER, patchedFs)
         program = GLES30.glCreateProgram()
         GLES30.glAttachShader(program, vs)
@@ -1886,6 +1892,7 @@ void main() {
         filmUniforms.bind(program)
         ccdUniforms.bind(program)
         instantUniforms.bind(program)
+        cs2Uniforms.bind(program)
         uLutSize     = loc("uLutSize")
         uBaseMode    = loc("uBaseMode")
         uDeviceGamma = loc("uDeviceGamma")
@@ -2051,6 +2058,7 @@ void main() {
         filmUniforms.upload(FilmPipeline.resolveProfile(camId))
         ccdUniforms.upload(CcdPipeline.resolveProfile(camId))
         instantUniforms.upload(InstantPipeline.resolveProfile(camId))
+        cs2Uniforms.upload(LoneColorSystem2.resolveProfile(camId))
         GLES30.glUniform1f(uLutSize, 33.0f)
         Log.d(
             TAG,

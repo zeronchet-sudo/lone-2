@@ -735,7 +735,8 @@ void main() {
     bool inLonePipeline = (uBaseMode <= 0.5) && (
         uFilmPipelineEnabled > 0.5 ||
         uCcdPipelineEnabled > 0.5 ||
-        uInstantPipelineEnabled > 0.5
+        uInstantPipelineEnabled > 0.5 ||
+        uCs2Enabled > 0.5
     );
     if (!inLonePipeline && uExposureOffset != 0.0) {
         vec3 lin = srgbToLinearP(color) * pow(2.0, uExposureOffset);
@@ -767,6 +768,10 @@ void main() {
     }
     if (uInstantPipelineEnabled > 0.5) {
         fragColor = vec4(applyInstantLinearPipeline(color, uv, uInputTexture, uTexelSize, uTime, uExposureOffset), 1.0);
+        return;
+    }
+    if (uCs2Enabled > 0.5) {
+        fragColor = vec4(applyColorSystem2Pipeline(color, uv, uInputTexture, uTexelSize, uTime, uExposureOffset), 1.0);
         return;
     }
 
@@ -1012,6 +1017,7 @@ void main() {
     private val filmUniforms = FilmPipeline.UniformHandles()
     private val ccdUniforms = CcdPipeline.UniformHandles()
     private val instantUniforms = InstantPipeline.UniformHandles()
+    private val cs2Uniforms = LoneColorSystem2.UniformHandles()
     private var uLutSize: Int = -1
     private var uDeviceGamma: Int = -1
     private var uDeviceWhiteScale: Int = -1
@@ -1124,6 +1130,9 @@ void main() {
     // #1 LUT 纹理缓存（与预览 LUT 路径缓存相同思路）
     private var lutTextureId: Int = 0
     private var cachedLutPath: String = ""
+    // GL 线程独占的有界 LRU LUT 纹理缓存，避免反复切滤镜时同步读盘解码卡顿
+    private val lutTextureCache = LinkedHashMap<String, Int>(12, 0.75f, true)
+    private val maxLutCacheSize = 10
     @Volatile private var previewWidth: Int = 1280
     @Volatile private var previewHeight: Int = 720
 
@@ -1249,7 +1258,7 @@ void main() {
         baseATexCoordLoc         = GLES30.glGetAttribLocation(baseProgramId, "aTexCoord")
 
         // ── 7b. 编译 Pass 2 效果 Shader（sampler2D）────────────────────────
-        val patchedFragSrc = FRAGMENT_SHADER.replaceFirst("void main() {", SharedColorMath.GLSL_HELPERS + "\n" + FilmPipeline.GLSL_STAGE + "\n" + CcdPipeline.GLSL_STAGE + "\n" + InstantPipeline.GLSL_STAGE + "\nvoid main() {")
+        val patchedFragSrc = FRAGMENT_SHADER.replaceFirst("void main() {", SharedColorMath.GLSL_HELPERS + "\n" + FilmPipeline.GLSL_STAGE + "\n" + CcdPipeline.GLSL_STAGE + "\n" + InstantPipeline.GLSL_STAGE + "\n" + LoneColorSystem2.GLSL_STAGE + "\nvoid main() {")
         programId = createProgram(VERTEX_SHADER_PASS2, patchedFragSrc)
         if (programId == 0) {
             Log.e(TAG, "Failed to create effect shader program")
@@ -1418,6 +1427,7 @@ void main() {
         filmUniforms.bind(programId)
         ccdUniforms.bind(programId)
         instantUniforms.bind(programId)
+        cs2Uniforms.bind(programId)
         uLutSize              = GLES30.glGetUniformLocation(programId, "uLutSize")
         uDeviceGamma          = GLES30.glGetUniformLocation(programId, "uDeviceGamma")
         uDeviceWhiteScale     = GLES30.glGetUniformLocation(programId, "uDeviceWhiteScale")
@@ -1603,6 +1613,7 @@ void main() {
         filmUniforms.upload(FilmPipeline.resolveProfile(currentCameraId))
         ccdUniforms.upload(CcdPipeline.resolveProfile(currentCameraId))
         instantUniforms.upload(InstantPipeline.resolveProfile(currentCameraId))
+        cs2Uniforms.upload(LoneColorSystem2.resolveProfile(currentCameraId))
         GLES30.glUniform1f(uLutSize,     lutSize)
         GLES30.glUniform1f(uDeviceGamma, deviceGamma)
         GLES30.glUniform3f(uDeviceWhiteScale, deviceWhiteScaleR, deviceWhiteScaleG, deviceWhiteScaleB)
@@ -1872,10 +1883,17 @@ void main() {
                 GLES30.glDeleteTextures(1, intArrayOf(cameraTexId), 0)
                 cameraTexId = 0
             }
-            if (lutTextureId != 0) {
+            if (lutTextureCache.isNotEmpty()) {
+                val ids = lutTextureCache.values.filter { it != 0 }.toIntArray()
+                if (ids.isNotEmpty()) {
+                    GLES30.glDeleteTextures(ids.size, ids, 0)
+                }
+                lutTextureCache.clear()
+            } else if (lutTextureId != 0) {
                 GLES30.glDeleteTextures(1, intArrayOf(lutTextureId), 0)
-                lutTextureId = 0
             }
+            lutTextureId = 0
+            cachedLutPath = ""
             if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
                 EGL14.eglMakeCurrent(
                     eglDisplay,
@@ -1898,10 +1916,7 @@ void main() {
     private fun syncLutTextureIfNeeded() {
         val targetPath = desiredLutPath
         if (targetPath.isEmpty()) {
-            if (lutTextureId != 0) {
-                GLES30.glDeleteTextures(1, intArrayOf(lutTextureId), 0)
-                lutTextureId = 0
-            }
+            lutTextureId = 0
             cachedLutPath = ""
             lutEnabled = 0.0f
             return
@@ -1910,21 +1925,38 @@ void main() {
             lutEnabled = 1.0f
             return
         }
+        val cachedId = lutTextureCache[targetPath]
+        if (cachedId != null && cachedId != 0) {
+            lutTextureId = cachedId
+            cachedLutPath = targetPath
+            lutEnabled = 1.0f
+            lutSize = 33.0f
+            return
+        }
         val context = contextRef?.get() ?: return
         val texId = loadLutTextureGL(context, targetPath)
         if (texId == 0) {
+            lutTextureId = 0
             cachedLutPath = ""
             lutEnabled = 0.0f
             return
         }
-        if (lutTextureId != 0) {
-            GLES30.glDeleteTextures(1, intArrayOf(lutTextureId), 0)
+        lutTextureCache[targetPath] = texId
+        while (lutTextureCache.size > maxLutCacheSize) {
+            val it = lutTextureCache.entries.iterator()
+            if (!it.hasNext()) break
+            val eldest = it.next()
+            if (eldest.key == targetPath) break
+            if (eldest.value != 0) {
+                GLES30.glDeleteTextures(1, intArrayOf(eldest.value), 0)
+            }
+            it.remove()
         }
         lutTextureId = texId
         cachedLutPath = targetPath
         lutEnabled = 1.0f
         lutSize = 33.0f
-        Log.d(TAG, "syncLutTextureIfNeeded applied: $targetPath")
+        Log.d(TAG, "syncLutTextureIfNeeded cached & applied: $targetPath (cacheSize=${lutTextureCache.size})")
     }
 
     // ── 着色器编译工具 ────────────────────────────────────────────────────────

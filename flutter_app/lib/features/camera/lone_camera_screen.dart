@@ -1325,88 +1325,141 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
           ],
         ),
           ),
-          // ── 悬浮滤镜抽屉（Stack 覆盖，绝不挤压取景框高度 → 彻底消除闪黑） ──
+          // ── 底部双列卡片滤镜弹窗（Stack 覆盖，绝不挤压取景框高度 → 彻底消除闪黑） ──
+          if (_deckOpen)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _deckOpen = false),
+                child: const ColoredBox(color: Color(0x5C000000)),
+              ),
+            ),
           if (_deckOpen)
             Positioned(
               left: 0,
               right: 0,
-              bottom: 92 + MediaQuery.of(context).padding.bottom * 0.1,
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xF018181B),
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(22),
-                    bottom: Radius.circular(18),
-                  ),
-                  border: Border.all(
-                    color: const Color(0x1FFFFFFF),
-                    width: 0.8,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x99000000),
-                      blurRadius: 24,
-                      offset: Offset(0, -6),
-                    ),
-                  ],
+              bottom: 0,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.62,
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      height: 42,
-                      decoration: const BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: Color(0x17FFFFFF),
-                            width: 0.6,
+                child: Container(
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    10,
+                    16,
+                    20 + MediaQuery.of(context).padding.bottom,
+                  ),
+                  decoration: const BoxDecoration(
+                    color: Color(0xF21C1C1E),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x99000000),
+                        blurRadius: 40,
+                        offset: Offset(0, -12),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0x40FFFFFF),
+                            borderRadius: BorderRadius.circular(999),
                           ),
                         ),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _CategoryTab(
-                            label: '胶片',
-                            active: _selectedCategory == 'film',
-                            onTap: () => _selectCategory('film'),
+                          const Text(
+                            '滤镜',
+                            style: TextStyle(
+                              color: Color(0xFFF5F5F7),
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
-                          const SizedBox(width: 20),
-                          _CategoryTab(
-                            label: 'CCD',
-                            active: _selectedCategory == 'ccd',
-                            onTap: () => _selectCategory('ccd'),
-                          ),
-                          const SizedBox(width: 20),
-                          _CategoryTab(
-                            label: '拍立得',
-                            active: _selectedCategory == 'instant',
-                            onTap: () => _selectCategory('instant'),
-                          ),
-                          const SizedBox(width: 20),
-                          _CategoryTab(
-                            label: '尼康云创',
-                            active: _selectedCategory == 'nikon',
-                            onTap: () => _selectCategory('nikon'),
+                          GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => setState(() => _deckOpen = false),
+                            child: const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                              child: Text(
+                                '完成',
+                                style: TextStyle(
+                                  color: Color(0xFFFFD966),
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                           ),
                         ],
                       ),
-                    ),
-                    SizedBox(
-                      height: 76,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                        itemCount: categoryCameras.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 10),
-                        itemBuilder: (context, i) {
-                          final camEntry = categoryCameras[i];
-                          return SizedBox(
-                            width: categoryCameras.length <= 2
-                                ? (MediaQuery.of(context).size.width - 58) / 2
-                                : 148,
-                            child: _LoneCameraCard(
+                      const SizedBox(height: 12),
+                      Container(
+                        decoration: const BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: Color(0x17FFFFFF),
+                              width: 0.8,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            _CategoryTab(
+                              label: '胶片',
+                              active: _selectedCategory == 'film',
+                              onTap: () => _selectCategory('film'),
+                            ),
+                            const SizedBox(width: 18),
+                            _CategoryTab(
+                              label: 'CCD',
+                              active: _selectedCategory == 'ccd',
+                              onTap: () => _selectCategory('ccd'),
+                            ),
+                            const SizedBox(width: 18),
+                            _CategoryTab(
+                              label: '拍立得',
+                              active: _selectedCategory == 'instant',
+                              onTap: () => _selectCategory('instant'),
+                            ),
+                            const SizedBox(width: 18),
+                            _CategoryTab(
+                              label: '尼康云创',
+                              active: _selectedCategory == 'nikon',
+                              onTap: () => _selectCategory('nikon'),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Flexible(
+                        child: GridView.builder(
+                          shrinkWrap: true,
+                          padding: EdgeInsets.zero,
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                            childAspectRatio: 2.35,
+                          ),
+                          itemCount: categoryCameras.length,
+                          itemBuilder: (context, i) {
+                            final camEntry = categoryCameras[i];
+                            return _LoneCameraCard(
                               entry: camEntry,
                               isActive: st.activeCameraId == camEntry.id,
                               subtitle: _cameraSubtitle(camEntry),
@@ -1414,12 +1467,12 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                                 HapticFeedback.selectionClick();
                                 notifier.switchToCamera(camEntry.id);
                               },
-                            ),
-                          );
-                        },
+                            );
+                          },
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1446,12 +1499,43 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   }
 
   String _cameraSubtitle(CameraEntry entry) {
-    return switch (entry.category) {
-      'film' => '胶片',
-      'ccd' => 'CCD',
-      'instant' => '拍立得',
-      'nikon' => '尼康云创',
-      _ => entry.category,
+    return switch (entry.id) {
+      'lone_portra' => '清透自然肤色',
+      'lone_gold' => '晴空暖阳街拍',
+      'bw_classic' => '高反差黑白银盐',
+      'cpm35' => '清冷日常负片',
+      'u300' => '暖阳高饱和风光',
+      'fisheye' => '超广角创意视角',
+      'lone_gr_pos' => '通透浓郁黄绿深蓝',
+      'lone_gr_neg' => '柔和微褪色蓝绿',
+      'lone_vivid_film' => '反转片深蓝翠绿',
+      'lone_cinema_color' => '冷青暗部暖高光',
+      'lone_ccd_04' => '冷调千禧数码',
+      'lone_ccd_pro' => '通透暖白早期数码',
+      'd_classic' => '均衡利落扫街锐度',
+      'grd_r' => '高反差高锐度克制',
+      'lone_ccd_vivid' => '浓郁老数码 RGB 分离',
+      'lone_ccd_flash' => '直闪高反差影调',
+      'lone_inst_sq' => '1:1 清透复古相纸',
+      'lone_inst_mini' => '竖幅冷青清新相纸',
+      'inst_c' => '经典复古暖边',
+      'inst_sqc' => '浓郁琥珀暖灰',
+      'lone_vitality' => '明亮奶油白与青蓝通透',
+      'lone_filmic' => '青灰蓝天与暖赭石高光',
+      'lone_clr_portrait' => '清透自然人像肤色',
+      'lone_crys_clear' => '冷清青蓝柔和白点',
+      'lone_green_soul' => '中性灰轴深翠绿暖肤',
+      'lone_neg_cy' => '深暗部砖红深蓝负片',
+      'lone_pale_tale' => '明亮奶油淡彩空气感',
+      'lone_pink_water' => '柔和粉紫低反差水彩',
+      'lone_vibrant_2383' => '暖灰深暗部电影青蓝',
+      _ => switch (entry.category) {
+          'film' => '胶片',
+          'ccd' => 'CCD',
+          'instant' => '拍立得',
+          'nikon' => '尼康云创',
+          _ => entry.category,
+        },
     };
   }
 }
@@ -1619,23 +1703,21 @@ class _CategoryTab extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(
-        height: 42,
-        alignment: Alignment.center,
+        padding: const EdgeInsets.fromLTRB(2, 0, 2, 9),
         decoration: BoxDecoration(
           border: Border(
             bottom: BorderSide(
-              color: active ? AppTheme.primaryColor : Colors.transparent,
-              width: 1.6,
+              color: active ? const Color(0xFFFFD966) : Colors.transparent,
+              width: 2.0,
             ),
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: active ? AppTheme.primaryColor : AppTheme.warmGray,
+            color: active ? const Color(0xFFFFFFFF) : const Color(0x99FFFFFF),
             fontSize: 13,
-            fontWeight: active ? FontWeight.w500 : FontWeight.w400,
-            letterSpacing: 1.2,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
       ),
@@ -1661,27 +1743,62 @@ class _LoneCameraCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         decoration: BoxDecoration(
-          color: AppTheme.surfaceColor,
-          borderRadius: BorderRadius.circular(12),
+          color: isActive ? const Color(0x2EFFD966) : const Color(0x0FFFFFFF),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isActive ? AppTheme.primaryColor : AppTheme.hairlineColor,
-            width: isActive ? 1.1 : 0.7,
+            color: isActive ? const Color(0x99FFD966) : const Color(0x12FFFFFF),
+            width: 1.0,
           ),
         ),
-        child: Center(
-          child: Text(
-            entry.name,
-            style: TextStyle(
-              color: isActive ? AppTheme.primaryColor : const Color(0xFFB8B3AA),
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.1,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    entry.name,
+                    style: const TextStyle(
+                      color: Color(0xFFF5F5F7),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.15,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: Color(0x99FFFFFF),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w400,
+                      height: 1.15,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
             ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+            const SizedBox(width: 8),
+            Container(
+              width: 16,
+              height: 16,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF888888),
+                border: Border.all(
+                  color: const Color(0x38FFFFFF),
+                  width: 1.0,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -1938,6 +2055,8 @@ class _LoneFramedViewfinder extends StatelessWidget {
     final hh = now.hour.toString().padLeft(2, '0');
     final mi = now.minute.toString().padLeft(2, '0');
 
+    final evDragSpan = 140.0;
+    final isLandscapeEv = deviceQuarter == 1 || deviceQuarter == 3;
     final liveView = LayoutBuilder(
       builder: (ctx, box) => GestureDetector(
         behavior: HitTestBehavior.opaque,
@@ -1950,6 +2069,25 @@ class _LoneFramedViewfinder extends StatelessWidget {
                   d.localPosition.dy / box.maxHeight,
                 );
               },
+        onVerticalDragUpdate: (!isLandscapeEv && focusPoint != null && onEvChanged != null)
+            ? (d) {
+                final deltaEv = -d.delta.dy / evDragSpan * 4.0;
+                onEvChanged!((ev + deltaEv).clamp(-2.0, 2.0));
+              }
+            : null,
+        onVerticalDragEnd: (!isLandscapeEv && focusPoint != null)
+            ? (_) => onEvDragEnd?.call()
+            : null,
+        onHorizontalDragUpdate: (isLandscapeEv && focusPoint != null && onEvChanged != null)
+            ? (d) {
+                final sign = deviceQuarter == 3 ? 1.0 : -1.0;
+                final deltaEv = sign * d.delta.dx / evDragSpan * 4.0;
+                onEvChanged!((ev + deltaEv).clamp(-2.0, 2.0));
+              }
+            : null,
+        onHorizontalDragEnd: (isLandscapeEv && focusPoint != null)
+            ? (_) => onEvDragEnd?.call()
+            : null,
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -2035,6 +2173,7 @@ class _LoneFramedViewfinder extends StatelessWidget {
             focusSeq: focusSeq,
             maxWidth: box.maxWidth,
             maxHeight: box.maxHeight,
+            deviceQuarter: deviceQuarter,
             ev: ev,
             onEvChanged: onEvChanged,
             onEvDragEnd: onEvDragEnd,
@@ -2358,6 +2497,7 @@ class _FocusReticleWithEv extends StatelessWidget {
   final int focusSeq;
   final double maxWidth;
   final double maxHeight;
+  final int deviceQuarter;
   final double ev;
   final ValueChanged<double>? onEvChanged;
   final VoidCallback? onEvDragEnd;
@@ -2367,6 +2507,7 @@ class _FocusReticleWithEv extends StatelessWidget {
     required this.focusSeq,
     required this.maxWidth,
     required this.maxHeight,
+    required this.deviceQuarter,
     required this.ev,
     this.onEvChanged,
     this.onEvDragEnd,
@@ -2376,58 +2517,55 @@ class _FocusReticleWithEv extends StatelessWidget {
   Widget build(BuildContext context) {
     const reticleSize = 48.0;
     const trackH = 78.0;
-    final cx = (focusPoint.dx * maxWidth).clamp(reticleSize * 0.5 + 4, maxWidth - reticleSize * 0.5 - 4);
-    final cy = (focusPoint.dy * maxHeight).clamp(trackH * 0.5 + 4, maxHeight - trackH * 0.5 - 4);
-    final putSliderLeft = cx + reticleSize * 0.5 + 48 > maxWidth;
+    const groupW = 114.0;
+    final qTurns = deviceQuarter == 3 ? 1 : (deviceQuarter == 1 ? 3 : 0);
+    final isLand = deviceQuarter == 1 || deviceQuarter == 3;
+    final boxW = isLand ? trackH : groupW;
+    final boxH = isLand ? groupW : trackH;
+
+    final rawX = focusPoint.dx * maxWidth;
+    final rawY = focusPoint.dy * maxHeight;
+    final cx = rawX.clamp(boxW * 0.5 + 4, (maxWidth - boxW * 0.5 - 4).clamp(boxW * 0.5 + 4, maxWidth));
+    final cy = rawY.clamp(boxH * 0.5 + 4, (maxHeight - boxH * 0.5 - 4).clamp(boxH * 0.5 + 4, maxHeight));
+    final putSliderLeft = !isLand && (cx + reticleSize * 0.5 + 56 > maxWidth);
     final evFraction = ((2.0 - ev.clamp(-2.0, 2.0)) / 4.0);
 
-    final slider = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onVerticalDragUpdate: (d) {
-        if (onEvChanged == null) return;
-        final deltaEv = -d.delta.dy / trackH * 4.0;
-        onEvChanged!((ev + deltaEv).clamp(-2.0, 2.0));
-      },
-      onVerticalDragEnd: (_) => onEvDragEnd?.call(),
-      child: SizedBox(
-        width: 28,
-        height: trackH,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 1.5,
-              height: trackH,
-              decoration: BoxDecoration(
-                color: const Color(0x73FFD966),
-                borderRadius: BorderRadius.circular(2),
-              ),
+    final slider = SizedBox(
+      width: 24,
+      height: trackH,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: 1.5,
+            height: trackH,
+            decoration: BoxDecoration(
+              color: const Color(0x73FFD966),
+              borderRadius: BorderRadius.circular(2),
             ),
-            Positioned(
-              top: (evFraction * (trackH - 18)).clamp(0.0, trackH - 18),
-              child: const Icon(
-                Icons.wb_sunny_rounded,
-                size: 16,
-                color: Color(0xFFFFD966),
-              ),
+          ),
+          Positioned(
+            top: (evFraction * (trackH - 18)).clamp(0.0, trackH - 18),
+            child: const Icon(
+              Icons.wb_sunny_rounded,
+              size: 16,
+              color: Color(0xFFFFD966),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
 
-    final reticle = IgnorePointer(
-      child: TweenAnimationBuilder<double>(
-        key: ValueKey('focus_$focusSeq'),
-        tween: Tween(begin: 1.18, end: 1.0),
-        duration: const Duration(milliseconds: 160),
-        curve: Curves.easeOutCubic,
-        builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
-        child: const SizedBox(
-          width: reticleSize,
-          height: reticleSize,
-          child: CustomPaint(painter: _CornerBracketPainter()),
-        ),
+    final reticle = TweenAnimationBuilder<double>(
+      key: ValueKey('focus_$focusSeq'),
+      tween: Tween(begin: 1.18, end: 1.0),
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeOutCubic,
+      builder: (_, scale, child) => Transform.scale(scale: scale, child: child),
+      child: const SizedBox(
+        width: reticleSize,
+        height: reticleSize,
+        child: CustomPaint(painter: _CornerBracketPainter()),
       ),
     );
 
@@ -2441,14 +2579,21 @@ class _FocusReticleWithEv extends StatelessWidget {
       ),
     );
 
+    final content = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: putSliderLeft
+          ? [evLabel, const SizedBox(width: 4), slider, const SizedBox(width: 6), reticle]
+          : [reticle, const SizedBox(width: 6), slider, const SizedBox(width: 4), evLabel],
+    );
+
     return Positioned(
-      left: putSliderLeft ? cx - reticleSize * 0.5 - 66 : cx - reticleSize * 0.5,
-      top: cy - trackH * 0.5,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: putSliderLeft
-            ? [evLabel, const SizedBox(width: 4), slider, const SizedBox(width: 6), reticle]
-            : [reticle, const SizedBox(width: 6), slider, const SizedBox(width: 4), evLabel],
+      left: (cx - boxW * 0.5).clamp(4.0, (maxWidth - boxW - 4.0).clamp(4.0, maxWidth)),
+      top: (cy - boxH * 0.5).clamp(4.0, (maxHeight - boxH - 4.0).clamp(4.0, maxHeight)),
+      child: IgnorePointer(
+        child: RotatedBox(
+          quarterTurns: qTurns,
+          child: content,
+        ),
       ),
     );
   }
