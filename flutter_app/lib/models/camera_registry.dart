@@ -1,6 +1,8 @@
 // camera_registry.dart
-// Central registry for all available lone cameras (17 cameras across Film, CCD, Instant).
+// Central registry for all available lone cameras (29 cameras across Film, CCD, Instant, Nikon Cloud).
 // Each camera is loaded from its JSON asset file.
+
+import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'camera_definition.dart';
@@ -42,7 +44,7 @@ class CameraEntry {
   });
 }
 
-/// lone 默认相机排序（17 台全部免费解锁）
+/// lone 默认相机排序（29 台全部免费解锁）
 const List<String> kDefaultCameraOrder = [
   'lone_portra',
   'lone_gold',
@@ -85,9 +87,10 @@ const List<String> kWidgetLaunchCameraOrder = [
   'lone_inst_mini',
 ];
 
-/// lone 全量 17 台相机（4 大核心品类：胶片 6 / CCD 4 / 拍立得 4 / 尼康云创 3，全部免费）
+/// lone 全量 29 台相机（4 大核心品类：胶片 10 / CCD 6 / 拍立得 4 / 尼康云创 9，全部免费）
+/// 注意：部分相机条目（如 lone_gr_pos）复用既有 JSON 资产，但其真实身份以本 registry 的 id 为准。
 const List<CameraEntry> kAllCameras = [
-  // ── 胶片系列（Film, 8 台）──────────────────────────────────────────────────
+  // ── 胶片（Film 10）与尼康云创（Nikon 9）系列 ────────────────────────────────
   CameraEntry(
     id: 'lone_portra',
     name: 'Portra 400',
@@ -120,7 +123,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 25,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 VitalityFilm_Pmango：明亮奶油白、青蓝通透与亮肤锐利。',
   ),
   CameraEntry(
@@ -131,7 +134,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 28,
-    iconPath: 'assets/thumbnails/cameras/lone_gold_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/cpm35_icon.jpg',
     description: '复刻尼康云创 Filmic_Fabio：青灰蓝天、暖赭石高光与电影反差。',
   ),
   CameraEntry(
@@ -142,7 +145,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 29,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 ClrPortrait_Tsakai：清透冷白肤色、柔润高光与通透日系人像。',
   ),
   CameraEntry(
@@ -153,7 +156,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 30,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 CRYSClear_Eisuke：冷调青绿、清透青蓝天空与柔和白点。',
   ),
   CameraEntry(
@@ -164,7 +167,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 31,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 Green_Soul_Wong：中性灰轴、深翠绿植物与暖金肤色。',
   ),
   CameraEntry(
@@ -175,7 +178,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 32,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 Negative_Cy_01a：压深暗部、中性灰阶、砖红与深邃蓝调。',
   ),
   CameraEntry(
@@ -186,7 +189,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 33,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 Pale_Tale_Yuri：提亮中间调、奶油嫩肤与通透淡彩空气感。',
   ),
   CameraEntry(
@@ -197,7 +200,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 34,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 PinkWater_HYEYA：柔和粉紫倾向与低白点水彩雾感。',
   ),
   CameraEntry(
@@ -208,7 +211,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 35,
-    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
     description: '复刻尼康云创 Vibrant_Lamoureux：2383 电影感深暗部、暖灰与青蓝高光。',
   ),
   CameraEntry(
@@ -300,12 +303,12 @@ const List<CameraEntry> kAllCameras = [
     category: 'film',
     premium: false,
     sortOrder: 88,
-    iconPath: 'assets/thumbnails/cameras/lone_gold_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/cpm35_icon.jpg',
     description: '冷青绿暗部与暖肤色高光过渡，长柔肩部电影感影调。',
     tags: ['胶片', '电影感', '冷暖层次'],
   ),
 
-  // ── CCD 系列（CCD, 5 台）──────────────────────────────────────────────────
+  // ── CCD 系列（CCD, 6 台）──────────────────────────────────────────────────
   CameraEntry(
     id: 'lone_ccd_04',
     name: 'IXUS 2004',
@@ -399,7 +402,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 220,
-    iconPath: 'assets/thumbnails/cameras/inst_c_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/inst_c_icon.png',
     description: '3:4 竖版拍立得白边相纸，日系清透感。',
     tags: ['拍立得', '3:4', '日系清透'],
   ),
@@ -411,7 +414,7 @@ const List<CameraEntry> kAllCameras = [
     focalLengthLabel: '60mm',
     premium: false,
     sortOrder: 230,
-    iconPath: 'assets/thumbnails/cameras/inst_c_icon.jpg',
+    iconPath: 'assets/thumbnails/cameras/inst_c_icon.png',
     description: '60mm 暖调宝丽来风格相纸，人像与静物柔和耐看。',
     tags: ['拍立得', '60mm', '暖调'],
   ),
@@ -456,7 +459,14 @@ Future<CameraDefinition> loadCameraDefinition(String cameraId) async {
     throw ArgumentError('Unknown camera id: $cameraId');
   }
   final jsonStr = await rootBundle.loadString(entry.assetPath);
-  final def = CameraDefinition.fromJsonString(jsonStr);
+  final json = jsonDecode(jsonStr) as Map<String, dynamic>;
+  // 别名相机（如 lone_gr_pos / lone_vivid_film 复用既有相机 JSON）的真实身份是
+  // registry 的 cameraId：若沿用 JSON 内的 id，原生层按 cameraId 解析的
+  // Color System 2.0 / 管线 profile 会匹配失败，且切回底图相机时会被误判为已加载。
+  if (json['id'] != cameraId) {
+    json['id'] = cameraId;
+  }
+  final def = CameraDefinition.fromJson(json);
   _cameraCache[cameraId] = def;
   return def;
 }

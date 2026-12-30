@@ -12,11 +12,14 @@ import android.opengl.GLES30
  *  4. Color Density 仅集中作用于中间调（4*L*(1-L)），保留高光纯净与暗部层次。
  *  5. 复用单 Pass 片元着色器，零新增全尺寸中间纹理、零 RAW。
  *
- * 第二阶段原型（4 款，待真机实拍验证后正式注册进 camera_registry.dart）：
- *  - lone_gr_pos   : GR Positive（通透中高反差、纯净红、黄绿、深蓝天空）
- *  - lone_gr_neg   : GR Negative（柔和微褪色、朱红、蓝绿、柔和蓝、自然阴影）
- *  - lone_ccd_vivid: CCD Vivid（2000s 消费级数码浓郁 RGB 分离与中间调密度）
- *  - lone_ccd_flash: CCD Flash（直闪影调模拟——推荐搭配闪光灯实拍使用）
+ * 已注册进 camera_registry.dart 的 6 款 Profile 相机（按 registry id 解析，
+ * Dart 侧 loadCameraDefinition 会以 registry id 覆盖复用 JSON 内的旧 id）：
+ *  - lone_gr_pos     : GR Positive（通透中高反差、纯净红、黄绿、深蓝天空）
+ *  - lone_gr_neg     : GR Negative（柔和微褪色、朱红、蓝绿、柔和蓝、自然阴影）
+ *  - lone_ccd_vivid  : CCD Vivid（2000s 消费级数码浓郁 RGB 分离与中间调密度）
+ *  - lone_ccd_flash  : CCD Flash（直闪影调模拟——推荐搭配闪光灯实拍使用）
+ *  - lone_vivid_film : Vivid Film（浓郁反转片，深邃天空蓝与鲜翠绿）
+ *  - lone_cinema_color: Cinema Color（冷青暗部、暖肤色高光、长柔肩部）
  */
 object LoneColorSystem2 {
 
