@@ -2025,7 +2025,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                         .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
                         .setResolutionFilter(midFilter)
                         .build()
-                ).setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                ).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             }
             else -> {
                 // 高清晰度：输出 4096px（~12MP），输入请求 ≤16MP（4096×3072）
@@ -2057,7 +2057,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                         .setResolutionStrategy(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY)
                         .setResolutionFilter(highFilter)
                         .build()
-                ).setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                ).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
             }
         }
         return builder.build()
