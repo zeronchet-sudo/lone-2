@@ -38,6 +38,9 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     with WidgetsBindingObserver {
   String _selectedCategory = 'film';
   bool _showFlash = false;
+  bool _screenFlashActive = false;
+  static const MethodChannel _screenFlashChannel =
+      MethodChannel('com.retrocam.app/camera_control');
   String? _developingPhotoPath;
   Uint8List? _developingPhotoBytes;
   Timer? _developDismissTimer;
@@ -426,22 +429,44 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     });
   }
 
+  Future<void> _setScreenBrightness(double value) async {
+    try {
+      await _screenFlashChannel.invokeMethod('setScreenBrightness', {'brightness': value});
+    } catch (_) {}
+  }
+
   Future<void> _captureNow(CameraAppState st) async {
     HapticFeedback.mediumImpact();
+    final useScreenFlash = st.isFrontCamera && st.flashMode == 'on';
+    if (useScreenFlash) {
+      if (mounted) setState(() => _screenFlashActive = true);
+      await _setScreenBrightness(1.0);
+      await Future.delayed(const Duration(milliseconds: 320));
+    } else {
+      setState(() => _showFlash = true);
+      Future.delayed(const Duration(milliseconds: 110), () {
+        if (mounted) setState(() => _showFlash = false);
+      });
+    }
     if (st.shutterSoundEnabled) {
       unawaited(ShutterSoundService.instance.play(st.activeCameraId));
     }
-    setState(() => _showFlash = true);
-    Future.delayed(const Duration(milliseconds: 110), () {
-      if (mounted) setState(() => _showFlash = false);
-    });
 
     final activeEntry = kAllCameras
         .where((c) => c.id == st.activeCameraId)
         .firstOrNull;
     final isInstant = activeEntry?.category == 'instant';
 
-    final result = await ref.read(cameraAppProvider.notifier).takePhoto(deviceQuarter: _deviceQuarter);
+    final result = await (() async {
+      try {
+        return await ref.read(cameraAppProvider.notifier).takePhoto(deviceQuarter: _deviceQuarter);
+      } finally {
+        if (useScreenFlash) {
+          await _setScreenBrightness(-1.0);
+          if (mounted) setState(() => _screenFlashActive = false);
+        }
+      }
+    })();
     if (!mounted) return;
     if (result != null) {
       GalleryScreen.invalidateCache();
@@ -1326,6 +1351,13 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
           ],
         ),
           ),
+          // ── 前置自拍屏幕补光全屏柔白光层（拍照期间临时拉满亮度，拍完自动恢复） ──
+          if (_screenFlashActive)
+            const Positioned.fill(
+              child: IgnorePointer(
+                child: ColoredBox(color: Color(0xFFFFFAF2)),
+              ),
+            ),
           // ── 底部双列卡片滤镜弹窗（Stack 覆盖，绝不挤压取景框高度 → 彻底消除闪黑） ──
           if (_deckOpen)
             Positioned.fill(

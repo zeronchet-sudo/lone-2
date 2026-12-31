@@ -161,6 +161,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     private var currentLensPosition: Int = CameraSelector.LENS_FACING_BACK
     // 持久化闪光灯状态，避免重建 ImageCapture 后丢失
     private var currentFlashMode: Int = ImageCapture.FLASH_MODE_OFF
+    private var prevScreenBrightness: Float? = null
     @Volatile private var lastRuntimeStatsAtMs: Long = 0L
     private val perfPrefs: SharedPreferences by lazy {
         flutterPluginBinding.applicationContext.getSharedPreferences(
@@ -238,6 +239,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
             "setMirrorFrontCamera" -> handleSetMirrorFrontCamera(call, result)
             "setMirrorBackCamera"  -> handleSetMirrorBackCamera(call, result)
             "setFlash"        -> handleSetFlash(call, result)
+            "setScreenBrightness" -> handleSetScreenBrightness(call, result)
             "setWhiteBalance" -> handleSetWhiteBalance(call, result)
             "getManualSensorCaps" -> handleGetManualSensorCaps(result)
             "setManualExposure"   -> handleSetManualExposure(call, result)
@@ -1829,6 +1831,35 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
         } catch (e: Exception) {
             Log.w(TAG, "setFocus failed: ${e.message}")
             result.success(null) // 对焦失败不影响拍摄流程
+        }
+    }
+
+    private fun handleSetScreenBrightness(call: MethodCall, result: MethodChannel.Result) {
+        val brightness = (call.argument<Double>("brightness") ?: -1.0).toFloat()
+        val activity = activityBinding?.activity
+        if (activity == null) {
+            result.success(false)
+            return
+        }
+        activity.runOnUiThread {
+            try {
+                val window = activity.window
+                val lp = window.attributes
+                if (brightness >= 0f) {
+                    if (prevScreenBrightness == null) {
+                        prevScreenBrightness = lp.screenBrightness
+                    }
+                    lp.screenBrightness = brightness.coerceIn(0.05f, 1.0f)
+                } else {
+                    lp.screenBrightness = prevScreenBrightness
+                        ?: android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
+                    prevScreenBrightness = null
+                }
+                window.attributes = lp
+                result.success(true)
+            } catch (e: Exception) {
+                result.success(false)
+            }
         }
     }
 
