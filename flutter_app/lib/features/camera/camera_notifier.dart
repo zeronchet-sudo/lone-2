@@ -395,7 +395,8 @@ class CameraAppState {
   }
 
   String get previewResolutionTag {
-    return sharpenLevel == 0 ? '720p' : '1080p';
+    // 保持轻量预览管线（低发热高帧率），同时默认拉升预览分辨率至 1080p，成片质量不受影响
+    return '1080p';
   }
 
   String get lensLabel {
@@ -751,6 +752,8 @@ class CameraAppNotifier extends StateNotifier<CameraAppState> {
       // 修复 FQS 紫色偏色问题：确保 colorBiasR/G/B、grainSize、sharpness 等专用字段正确传递
       await _syncViewportRatioToNativeImmediately(reason: 'cameraLoad');
       _applyCurrentRenderParamsToNative();
+      // 切镜/切滤镜后同步下发 zoom 到原生 CameraX + GLRenderer，避免 UI 与实际倍镜不一致
+      unawaited(_ref.read(cameraServiceProvider.notifier).setZoom(zoom));
       _recordLifecycleTrace('loadCamera.done id=$cameraId');
     } catch (e) {
       state =

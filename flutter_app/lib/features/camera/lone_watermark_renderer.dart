@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show compute;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
@@ -318,14 +319,15 @@ class LoneWatermarkRenderer {
     rendered.dispose();
 
     if (byteData == null) return inputBytes;
-    final raw = img.Image.fromBytes(
+    final rgbaCopy = Uint8List.fromList(byteData.buffer.asUint8List());
+    final job = _JpgEncodeJob(
+      rgba: rgbaCopy,
       width: outW.round(),
       height: outH.round(),
-      bytes: byteData.buffer,
-      numChannels: 4,
-      order: img.ChannelOrder.rgba,
+      quality: jpegQuality,
     );
-    return Uint8List.fromList(img.encodeJpg(raw, quality: jpegQuality));
+    // 放到后台 Isolate 执行纯 Dart JPEG 编码，避免大图编码卡死主线程导致无法连拍
+    return compute(_encodeRgbaToJpg, job);
   }
 
   static void _paintText(
@@ -342,4 +344,29 @@ class LoneWatermarkRenderer {
     final x = alignRight ? anchor.dx - tp.width : anchor.dx;
     tp.paint(canvas, Offset(x, anchor.dy));
   }
+}
+
+class _JpgEncodeJob {
+  final Uint8List rgba;
+  final int width;
+  final int height;
+  final int quality;
+
+  const _JpgEncodeJob({
+    required this.rgba,
+    required this.width,
+    required this.height,
+    required this.quality,
+  });
+}
+
+Uint8List _encodeRgbaToJpg(_JpgEncodeJob job) {
+  final raw = img.Image.fromBytes(
+    width: job.width,
+    height: job.height,
+    bytes: job.rgba.buffer,
+    numChannels: 4,
+    order: img.ChannelOrder.rgba,
+  );
+  return Uint8List.fromList(img.encodeJpg(raw, quality: job.quality));
 }

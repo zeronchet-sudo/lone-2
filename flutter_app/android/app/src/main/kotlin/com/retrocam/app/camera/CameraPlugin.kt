@@ -398,8 +398,8 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
             Log.w(TAG, "preview OIS/EIS interop failed: ${e.message}")
         }
         val targetPreviewSize = when (currentPreviewResolution) {
-            "1080p" -> Size(1920, 1080)
-            else -> Size(1280, 720)
+            "720p" -> Size(1280, 720)
+            else -> Size(1920, 1080)
         }
         previewBuilder.setResolutionSelector(
             ResolutionSelector.Builder()
@@ -2738,7 +2738,12 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
             val paramsForGpu = params.toMutableMap().apply {
                 this["maxDimension"] = maxDimension
                 this["jpegQuality"] = jpegQuality
-                this["mirrorOutput"] = shouldMirrorCurrentLens()
+                // 与系统原生相机一致：前置取景保持镜像预览，但成片保存始终不镜像翻转
+                this["mirrorOutput"] = if (memIsFront || currentLensPosition == CameraSelector.LENS_FACING_FRONT) {
+                    false
+                } else {
+                    mirrorBackCameraEnabled
+                }
                 if (!this.containsKey("cameraId") && currentCameraId.isNotEmpty()) {
                     this["cameraId"] = currentCameraId
                 }

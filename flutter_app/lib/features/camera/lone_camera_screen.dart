@@ -56,7 +56,6 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   bool _deckOpen = false;
   double _filterDragOffset = 0.0;
   String _paperStyle = 'white';
-  double _zoom = 1.0;
   double _ev = 0.0;
   double _flipTurns = 0.0;
   int _deviceQuarter = 0;
@@ -562,7 +561,6 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
 
   void _setHardwareZoom(double z) {
     HapticFeedback.selectionClick();
-    setState(() => _zoom = z);
     ref.read(cameraAppProvider.notifier).setZoom(z);
     // 直接下发原生 CameraX setZoomRatio，避免节流定时器吞掉点击或切镜后状态不一致
     unawaited(ref.read(cameraServiceProvider.notifier).setZoom(z));
@@ -1218,7 +1216,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 9, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: (_zoom - z).abs() < 0.05
+                                    color: (st.zoomLevel - z).abs() < 0.05
                                         ? const Color(0xFF2E2A24)
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(99),
@@ -1226,7 +1224,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                                   child: Text(
                                     label,
                                     style: TextStyle(
-                                      color: (_zoom - z).abs() < 0.05
+                                      color: (st.zoomLevel - z).abs() < 0.05
                                           ? AppTheme.accentColor
                                           : AppTheme.warmGray,
                                       fontSize: 12,
@@ -1351,13 +1349,19 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
           ],
         ),
           ),
-          // ── 前置自拍屏幕补光全屏柔白光层（拍照期间临时拉满亮度，拍完自动恢复） ──
-          if (_screenFlashActive)
-            const Positioned.fill(
-              child: IgnorePointer(
-                child: ColoredBox(color: Color(0xFFFFFAF2)),
+          // ── 前置自拍奶油暖白羽化环形补光框（中央透明不遮脸，180ms 渐亮 / 220ms 渐暗） ──
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _screenFlashActive ? 1.0 : 0.0,
+                duration: Duration(milliseconds: _screenFlashActive ? 180 : 220),
+                curve: Curves.easeOutCubic,
+                child: const CustomPaint(
+                  painter: _SoftRingFlashPainter(),
+                ),
               ),
             ),
+          ),
           // ── 底部双列卡片滤镜弹窗（Stack 覆盖，绝不挤压取景框高度 → 彻底消除闪黑） ──
           if (_deckOpen)
             Positioned.fill(
@@ -2661,4 +2665,45 @@ class _FocusReticleWithEv extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 前置自拍奶油暖白羽化环形补光框绘制器（保留中央透明取景窗，四周均匀柔光补面）
+class _SoftRingFlashPainter extends CustomPainter {
+  const _SoftRingFlashPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final outer = Rect.fromLTWH(0, 0, size.width, size.height);
+    final padX = size.width * 0.14;
+    final padY = size.height * 0.18;
+    final innerRect = Rect.fromLTRB(
+      padX,
+      padY,
+      size.width - padX,
+      size.height - padY,
+    );
+    final radius = Radius.circular(size.width * 0.22);
+    final innerRRect = RRect.fromRectAndRadius(innerRect, radius);
+
+    // 1. 外圈高亮度奶油暖白边框（evenOdd 抠空中央取景窗）
+    final ringPath = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(outer)
+      ..addRRect(innerRRect);
+    canvas.drawPath(
+      ringPath,
+      Paint()..color = const Color(0xF5FFF6E8),
+    );
+
+    // 2. 内缘柔和羽化光晕过渡，消除生硬矩形切割感
+    final glowPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.width * 0.10
+      ..color = const Color(0xB8FFF6E8)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 26);
+    canvas.drawRRect(innerRRect, glowPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

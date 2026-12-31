@@ -1134,8 +1134,8 @@ void main() {
     // GL 线程独占的有界 LRU LUT 纹理缓存，避免反复切滤镜时同步读盘解码卡顿
     private val lutTextureCache = LinkedHashMap<String, Int>(12, 0.75f, true)
     private val maxLutCacheSize = 10
-    @Volatile private var previewWidth: Int = 1280
-    @Volatile private var previewHeight: Int = 720
+    @Volatile private var previewWidth: Int = 1920
+    @Volatile private var previewHeight: Int = 1080
     @Volatile private var currentZoomRatio: Float = 1.0f
 
     // ── 线程 ─────────────────────────────────────────────────────────────────
